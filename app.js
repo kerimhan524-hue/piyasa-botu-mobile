@@ -1,0 +1,548 @@
+"use strict";
+/* Piyasa Ajanım (mobil): analiz motoru + arayüz. Hepsi telefonda çalışır; API anahtarı gerekmez. */
+
+// ------------------------------------------------------------------ takip listesi
+const GROUPS = [
+  ["BIST", [["XU100.IS", "BIST 100", "BIST"], ["THYAO.IS", "THY", "BIST"], ["GARAN.IS", "Garanti BBVA", "BIST"],
+            ["AKBNK.IS", "Akbank", "BIST"], ["ASELS.IS", "Aselsan", "BIST"], ["EREGL.IS", "Ereğli Demir Çelik", "BIST"]]],
+  ["Döviz & Emtia", [["USDTRY=X", "USD/TRY", "TRY"], ["EURTRY=X", "EUR/TRY", "TRY"], ["GC=F", "Altın (ons)", "ALTIN"],
+                     ["BZ=F", "Brent Petrol", "PETROL"], ["DX-Y.NYB", "Dolar Endeksi (DXY)", "DXY"]]],
+  ["Kripto", [["BTC-USD", "Bitcoin", "KRIPTO"], ["ETH-USD", "Ethereum", "KRIPTO"], ["SOL-USD", "Solana", "KRIPTO"]]],
+  ["ABD Piyasası", [["^GSPC", "S&P 500", "ABD"], ["^IXIC", "Nasdaq", "ABD"], ["^VIX", "VIX (Korku Endeksi)", "VIX"],
+                    ["^TNX", "ABD 10Y Tahvil Faizi", "FAIZ"], ["NVDA", "Nvidia", "ABD"], ["AAPL", "Apple", "ABD"]]],
+];
+const SCENARIO_ASSETS = [["XU100.IS", "BIST"], ["USDTRY=X", "TRY"], ["BTC-USD", "KRIPTO"], ["GC=F", "ALTIN"]];
+const KEY_NAMES = { BIST: "Borsa İstanbul", TRY: "TL / kur", KRIPTO: "Kripto", ALTIN: "Altın", PETROL: "Petrol", ABD: "ABD hisseleri", DXY: "Dolar endeksi" };
+const SYMBOL_RE = /^[A-Za-z0-9.^=\-]{1,20}$/;
+
+// ------------------------------------------------------------------ haber kuralları
+// w: önem (3 yüksek, 2 orta, 1 düşük) · risk: +1 risk iştahını artırır, -1 azaltır · ctx: başlıkta geçen varlığa göre yön
+const RULES = [
+  { ad: "Faiz indirimi", w: 3, risk: 1, pat: "faiz indir|faiz kes|rate cut|cuts? (interest )?rates|dovish|easing",
+    etki: "Faiz indirimi beklentisi risk iştahını ve hisseleri destekler, doları baskılayabilir.",
+    assets: { BIST: 1, KRIPTO: 1, ALTIN: 1, ABD: 1, DXY: -1 } },
+  { ad: "Faiz artırımı / sıkı para politikası", w: 3, risk: -1, pat: "faiz art[ıi]r|rate hike|raises? (interest )?rates|hawkish|higher for longer",
+    etki: "Sıkı para politikası riskli varlıklar için baskı yaratır, doları destekler.",
+    assets: { BIST: -1, KRIPTO: -1, ALTIN: -1, ABD: -1, DXY: 1 } },
+  { ad: "Merkez bankası / karar günü", w: 3, risk: 0, pat: "\\bfed\\b|fomc|tcmb|merkez bankas|\\bppk\\b|powell|karahan|ecb\\b|lagarde",
+    etki: "Karar ve konuşma günlerinde fiyat oynaklığı artar; sürpriz yönü belirler.", assets: {} },
+  { ad: "Enflasyon verisi", w: 2, risk: 0, pat: "enflasyon|inflation|\\bcpi\\b|\\bppi\\b|t[üu]fe|[üu]fe\\b",
+    etki: "Enflasyon verisi faiz beklentilerini değiştirir: beklentiden yüksekse risk varlıklarına negatif, düşükse pozitif.", assets: {} },
+  { ad: "Jeopolitik gerilim", w: 3, risk: -1, pat: "sava[sş]|sald[ıi]r[ıi]|çat[ıi][sş]ma|gerilim|füze|missile|\\bwar\\b|airstrike|sanction|yapt[ıi]r[ıi]m|tension",
+    etki: "Jeopolitik gerilimde genelde altın ve petrol yükselir, hisse ve kripto zayıflar.",
+    assets: { ALTIN: 1, PETROL: 1, BIST: -1, KRIPTO: -1, ABD: -1 } },
+  { ad: "Gerilim azalması", w: 3, risk: 1, pat: "ate[sş]kes|ceasefire|peace deal|bar[ıi][sş] anla[sş]mas|de-?escalat|gerilim(?: ?i)? azal",
+    etki: "Gerilimin azalması risk iştahını artırır; altın ve petrol genelde geri çekilir.",
+    assets: { ALTIN: -1, PETROL: -1, BIST: 1, KRIPTO: 1, ABD: 1 } },
+  { ad: "Petrol / OPEC", w: 2, risk: 0, pat: "opec|petrol|brent|oil price|crude",
+    etki: "Petrol hareketi enflasyon ve TL üzerinde etkili; THY gibi enerji maliyeti yüksek hisseleri etkiler.", assets: {} },
+  { ad: "Kripto olumsuz gelişme", w: 2, risk: 0,
+    pat: "(crypto|kripto|bitcoin|exchange|borsa).{0,40}(hack|exploit|ban|yasak|liquidat|tasfiye|lawsuit|dava)|(hack|exploit|yasak|liquidation).{0,40}(crypto|kripto|bitcoin)",
+    etki: "Kripto piyasasında güven kaybı yaratabilecek bir gelişme.", assets: { KRIPTO: -1 } },
+  { ad: "Kripto gündemi", w: 1, risk: 0, pat: "bitcoin|ethereum|kripto|crypto|\\betf\\b", etki: "Kripto ile ilgili gündem.", assets: {} },
+  { ad: "Güçlü yükseliş / rekor", w: 2, risk: 1, ctx: 1, pat: "rekor k[ıi]r|record high|all-time high|\\brally\\b|surge|soar|y[üu]kseli[sş]e ge[çc]|jump",
+    etki: "Güçlü yükseliş haberi; momentum var ama aşırı ısınma riski de artar.", assets: {} },
+  { ad: "Sert düşüş / panik", w: 3, risk: -1, ctx: -1, pat: "crash|plunge|sell-?off|tumble|sert d[üu][sş]|çöküş|panik|krizi?\\b|crisis|devre kesici|slump",
+    etki: "Sert düşüş veya panik haberi; kısa vadede oynaklık ve risk kaçışı artabilir.", assets: {} },
+  { ad: "Ticaret savaşı / gümrük vergisi", w: 2, risk: -1, pat: "tariff|g[üu]mr[üu]k vergi|trade war|ticaret sava",
+    etki: "Gümrük vergisi ve ticaret gerilimi küresel büyüme beklentilerini ve riskli varlıkları baskılar.",
+    assets: { BIST: -1, ABD: -1, KRIPTO: -1 } },
+  { ad: "Kur / TL gelişmesi", w: 2, risk: 0, pat: "dolar/tl|usd/try|kur şoku|deval[üu]asyon|lira (?:slump|record|weak)|dolar rekor|tl'?de de[ğg]er kayb",
+    etki: "TL'de sert hareket olasılığı; ithalatçı ve dövizli borcu olan şirketler etkilenir.", assets: { TRY: 1 } },
+  { ad: "Bilanço / kâr", w: 1, risk: 0, pat: "bilanço|earnings|net kâr|net kar|profit|revenue",
+    etki: "Bilanço haberi, ilgili hissede tek başına fiyat hareketi yaratabilir.", assets: {} },
+];
+const CTX_WORDS = {
+  BIST: "borsa|bist|xu100|hisse|istanbul", KRIPTO: "bitcoin|\\bbtc\\b|crypto|kripto|ethereum|\\beth\\b",
+  ALTIN: "gold|alt[ıi]n", PETROL: "\\boil\\b|petrol|brent|crude", TRY: "dolar|lira|\\btl\\b|kur\\b",
+  ABD: "s&p|nasdaq|wall street|\\bdow\\b|stocks?\\b|us stocks",
+};
+RULES.forEach((r) => { r.rx = new RegExp(r.pat, "i"); });
+const CTX_RX = Object.fromEntries(Object.entries(CTX_WORDS).map(([k, v]) => [k, new RegExp(v, "i")]));
+
+// ------------------------------------------------------------------ yardımcılar
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const nf = (n, d = 2) => (n == null || isNaN(n) ? "–" : Number(n).toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d }));
+const pdec = (p) => (p < 10 ? 4 : 2);
+const fpct = (x) => (x == null ? "–" : `%${x >= 0 ? "+" : ""}${nf(x, 2)}`);
+const pctChange = (a, b) => (b ? Math.round(((a - b) / b) * 10000) / 100 : null);
+const pc = (x) => (x == null ? `<span class="sub">–</span>` : `<span class="${x >= 0 ? "up" : "down"}">${fpct(x)}</span>`);
+// Türkiye saatiyle, her cihazda aynı biçim: "15.12 22:13" ve "22:13"
+const partsFmt = new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Europe/Istanbul" });
+const parts = (d) => Object.fromEntries(partsFmt.formatToParts(d).map((x) => [x.type, x.value]));
+const timeFmt = { format: (d) => { const p = parts(d); return `${p.day}.${p.month} ${p.hour}:${p.minute}`; } };
+const clockFmt = { format: (d) => { const p = parts(d); return `${p.hour}:${p.minute}`; } };
+
+function store(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* depolama kapalı olabilir */ } }
+function load(key, def) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
+
+// ------------------------------------------------------------------ göstergeler
+const sma = (c, n) => (c.length >= n ? c.slice(-n).reduce((a, b) => a + b, 0) / n : null);
+function rsi(c, n = 14) {
+  if (c.length < n + 1) return null;
+  let g = 0, l = 0;
+  for (let i = c.length - n; i < c.length; i++) { const d = c[i] - c[i - 1]; g += Math.max(d, 0); l += Math.max(-d, 0); }
+  return l === 0 ? 100 : 100 - 100 / (1 + g / l);
+}
+function dailyVol(c, n = 20) {
+  if (c.length < n + 1) return null;
+  const r = [];
+  for (let i = c.length - n; i < c.length; i++) if (c[i - 1]) r.push(c[i] / c[i - 1] - 1);
+  if (r.length <= 3) return null;
+  const m = r.reduce((a, b) => a + b, 0) / r.length;
+  return Math.sqrt(r.reduce((a, b) => a + (b - m) ** 2, 0) / r.length);
+}
+
+function parseQuote(symbol, name, key, raw) {
+  const out = { symbol, name, key };
+  try {
+    const res = raw.chart.result[0];
+    const closes = res.indicators.quote[0].close.filter((c) => c != null);
+    const meta = res.meta || {};
+    const price = meta.regularMarketPrice || closes[closes.length - 1];
+    if (!isFinite(price)) throw new Error("fiyat yok");
+    const prev = closes.length >= 2 ? closes[closes.length - 2] : meta.chartPreviousClose;
+    const weekRef = closes.length >= 6 ? closes[closes.length - 6] : closes[0];
+    const monthRef = closes.length >= 22 ? closes[closes.length - 22] : closes[0];
+    const r = rsi(closes);
+    Object.assign(out, {
+      price, day: pctChange(price, prev), week: pctChange(price, weekRef), month: pctChange(price, monthRef),
+      spark: closes.slice(-22).map((c) => Math.round(c * 1e4) / 1e4),
+      rsi: r == null ? null : Math.round(r * 10) / 10, sma20: sma(closes, 20), sma50: sma(closes, 50), vol: dailyVol(closes),
+    });
+  } catch (e) { out.error = "veri alınamadı"; }
+  return out;
+}
+
+// ------------------------------------------------------------------ haberler
+function classify(title) {
+  const t = title.replace(/İ/g, "i");
+  const hits = RULES.filter((r) => r.rx.test(t));
+  if (!hits.length) return { importance: 0, tags: [], etki: [], assets: {}, risk: 0 };
+  const ctx = Object.keys(CTX_RX).filter((k) => CTX_RX[k].test(t));
+  const assets = {}; const etki = []; let risk = 0;
+  for (const r of hits) {
+    for (const [k, d] of Object.entries(r.assets)) assets[k] = (assets[k] || 0) + d;
+    if (r.ctx) for (const k of ctx) assets[k] = (assets[k] || 0) + r.ctx;
+    if (r.risk) risk += r.risk;
+    etki.push(r.etki);
+  }
+  const w = Math.max(...hits.map((r) => r.w));
+  return { importance: w + (hits.length > 1 ? 0.5 : 0), tags: hits.map((r) => r.ad), etki: etki.slice(0, 2), assets, risk: Math.max(-1, Math.min(1, risk)) };
+}
+
+function parseFeed(xmlText) {
+  const items = [];
+  try {
+    const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+    doc.querySelectorAll("item").forEach((it) => {
+      let title = (it.querySelector("title")?.textContent || "").trim();
+      const link = (it.querySelector("link")?.textContent || "").trim();
+      const source = (it.querySelector("source")?.textContent || "").trim();
+      if (source && title.endsWith(" - " + source)) title = title.slice(0, -source.length - 3);
+      const dt = new Date(it.querySelector("pubDate")?.textContent || "");
+      if (title) items.push({ title, link, source, dt: isNaN(dt) ? null : dt });
+    });
+  } catch (e) { /* bozuk yanıt: boş liste */ }
+  return items.slice(0, 12);
+}
+
+function buildNews(feeds, now = new Date()) {
+  const seen = new Set(); const merged = [];
+  for (const batch of feeds) for (const n of batch) {
+    const k = n.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "").slice(0, 60);
+    if (seen.has(k)) continue;
+    seen.add(k); merged.push(n);
+  }
+  merged.sort((a, b) => (b.dt ? b.dt.getTime() : 0) - (a.dt ? a.dt.getTime() : 0));
+  return merged.slice(0, 40).map((n) => ({
+    title: n.title, link: n.link, source: n.source, ...classify(n.title),
+    time: n.dt ? timeFmt.format(n.dt) : "", age_h: n.dt ? Math.round(((now - n.dt) / 36e5) * 10) / 10 : 99,
+  }));
+}
+
+// ------------------------------------------------------------------ analiz motoru
+function assess(it) {
+  const p = it.price, s20 = it.sma20, s50 = it.sma50;
+  let score = 0; const notes = [];
+  if (s20) score += p > s20 ? 1 : -1;
+  if (s20 && s50) score += s20 > s50 ? 1 : -1;
+  const wk = it.week;
+  if (wk != null) score += wk > 1 ? 1 : wk < -1 ? -1 : 0;
+  const r = it.rsi;
+  if (r != null) {
+    if (r >= 70) { notes.push(`RSI ${Math.round(r)}: aşırı alım bölgesinde, geri çekilme riski var`); score -= 0.5; }
+    else if (r <= 30) { notes.push(`RSI ${Math.round(r)}: aşırı satım bölgesinde, tepki yükselişi ihtimali var`); score += 0.5; }
+  }
+  if (it.vol && it.day != null && it.vol > 0 && Math.abs(it.day / (it.vol * 100)) >= 2) {
+    notes.push(`Günlük hareket (${fpct(it.day)}) normalin çok üstünde`);
+  }
+  const label = score >= 2.5 ? "Güçlü yükseliş eğilimi" : score >= 1 ? "Yükseliş eğilimi" : score <= -2.5 ? "Güçlü düşüş eğilimi" : score <= -1 ? "Düşüş eğilimi" : "Yatay / kararsız";
+  return { score, label, notes };
+}
+
+function riskAppetite(flat, newsRisk) {
+  let score = 0; const why = [];
+  const vix = flat["^VIX"];
+  if (vix) {
+    if (vix.price > 25) { score -= 2; why.push(`VIX ${nf(vix.price, 1)} ile yüksek (korku var)`); }
+    else if (vix.price > 20) { score -= 1; why.push(`VIX ${nf(vix.price, 1)} ile yükselmiş`); }
+    else if (vix.price < 15) { score += 1; why.push(`VIX ${nf(vix.price, 1)} ile düşük (sakin piyasa)`); }
+    if ((vix.day || 0) > 10) { score -= 1; why.push("VIX bugün sert yükseldi"); }
+  }
+  for (const [sym, nm] of [["^GSPC", "S&P 500"], ["BTC-USD", "Bitcoin"]]) {
+    const it = flat[sym];
+    if (it && it.day != null) {
+      if (it.day > 0.5) { score += 1; why.push(`${nm} yükselişte (${fpct(it.day)})`); }
+      else if (it.day < -0.5) { score -= 1; why.push(`${nm} düşüşte (${fpct(it.day)})`); }
+    }
+  }
+  if (newsRisk) { score += newsRisk; why.push("Haber akışı risk iştahını " + (newsRisk > 0 ? "destekliyor" : "baskılıyor")); }
+  const label = score >= 2 ? "Güçlü" : score === 1 ? "Olumlu" : score <= -2 ? "Zayıf" : score === -1 ? "Olumsuz" : "Karışık";
+  return { score, label, why };
+}
+
+function buildAnalysis(market, news, now = new Date()) {
+  const flat = {};
+  market.groups.forEach((g) => g.items.forEach((it) => { if (!it.error) flat[it.symbol] = it; }));
+  const assessed = {};
+  Object.entries(flat).forEach(([s, it]) => { assessed[s] = assess(it); });
+
+  const keyNews = {};
+  const impNews = news.items.filter((n) => n.importance >= 2);
+  for (const n of impNews) {
+    const wt = n.age_h <= 24 ? 1 : 0.5;
+    for (const [k, d] of Object.entries(n.assets)) if (d) keyNews[k] = (keyNews[k] || 0) + (d > 0 ? 1 : -1) * wt;
+  }
+  let newsRisk = 0;
+  const recent = impNews.filter((n) => n.age_h <= 24 && n.risk);
+  if (recent.length) { const s = recent.reduce((a, n) => a + n.risk, 0); newsRisk = s >= 2 ? 1 : s <= -2 ? -1 : 0; }
+  const risk = riskAppetite(flat, newsRisk);
+
+  const topNews = [...impNews].sort((a, b) => b.importance - a.importance || a.age_h - b.age_h).slice(0, 6).map((n) => ({
+    title: n.title, link: n.link, source: n.source, time: n.time, importance: n.importance >= 3 ? "Yüksek" : "Orta",
+    tags: n.tags, etki: n.etki,
+    etkilenen: Object.entries(n.assets).filter(([k, d]) => d && KEY_NAMES[k]).map(([k, d]) => ({ ad: KEY_NAMES[k], yon: d > 0 ? "↑" : "↓" })),
+  }));
+  const movers = Object.values(flat).filter((it) => it.day != null && it.symbol !== "^TNX").sort((a, b) => Math.abs(b.day) - Math.abs(a.day)).slice(0, 4);
+
+  const summary = [`Risk iştahı: ${risk.label.toLowerCase()}.` + (risk.why.length ? " " + risk.why.slice(0, 3).join("; ") + "." : "")];
+  if (movers.length) summary.push("Öne çıkan hareketler: " + movers.map((m) => `${m.name} ${fpct(m.day)}`).join(", ") + ".");
+  summary.push(topNews.length
+    ? `Son 2 günde piyasayı oynatabilecek ${impNews.length} haber tespit edildi; en önemlisi: “${topNews[0].title}”.`
+    : "Şu an piyasayı belirgin şekilde oynatacak bir haber tespit edilmedi.");
+
+  const scenarios = [];
+  for (const [sym, key] of SCENARIO_ASSETS) {
+    const it = flat[sym]; if (!it) continue;
+    const a = assessed[sym];
+    const net = keyNews[key] || 0;
+    const newsAdj = net >= 1 ? 0.5 : net <= -1 ? -0.5 : 0;
+    const score = a.score + newsAdj;
+    const upShare = Math.max(0.35, Math.min(0.65, 0.5 + score * 0.05));
+    const flatP = 30;
+    const up = Math.round((100 - flatP) * upShare);
+    const vol = it.vol || 0.01;
+    const why = [a.label, ...a.notes];
+    if (newsAdj > 0) why.push("Haber akışı bu varlık için olumlu"); else if (newsAdj < 0) why.push("Haber akışı bu varlık için olumsuz");
+    scenarios.push({ name: it.name, symbol: sym, price: it.price, label: a.label, up, flat: flatP, down: 100 - flatP - up, low: it.price * (1 - vol), high: it.price * (1 + vol), why });
+  }
+
+  const assets = market.groups.map((g) => ({
+    group: g.name,
+    items: g.items.filter((it) => !it.error && !["^VIX", "^TNX"].includes(it.symbol)).map((it) => ({ name: it.name, label: assessed[it.symbol].label, rsi: it.rsi })),
+  }));
+
+  const watch = []; const seenTags = new Set();
+  for (const n of impNews) for (const t of n.tags) {
+    if (["Merkez bankası / karar günü", "Enflasyon verisi", "Petrol / OPEC"].includes(t) && !seenTags.has(t)) {
+      seenTags.add(t); watch.push(`${t}: haber akışında öne çıkıyor. Açıklama saatlerinde oynaklık artabilir.`);
+    }
+  }
+  for (const it of Object.values(flat)) {
+    if (it.rsi != null && !["^VIX", "^TNX"].includes(it.symbol) && (it.rsi >= 70 || it.rsi <= 30)) {
+      watch.push(`${it.name}: RSI ${Math.round(it.rsi)} (${it.rsi >= 70 ? "aşırı alım" : "aşırı satım"} bölgesi), ters yönlü hareket ihtimali.`);
+    }
+  }
+  const vix = flat["^VIX"];
+  if (vix && vix.price > 20) watch.push(`VIX ${nf(vix.price, 1)}: korku endeksi yüksek, global risk iştahını izle.`);
+  const usd = flat["USDTRY=X"];
+  if (usd && usd.day != null && Math.abs(usd.day) >= 1) watch.push(`USD/TRY bugün ${fpct(usd.day)} oynadı, TL tarafında olağandışı hareket var.`);
+  if (!watch.length) watch.push("Belirgin bir uyarı yok; ana başlıklar: haber akışı ve VIX.");
+
+  return { updated: clockFmt.format(now), risk, summary, keyNews: topNews, scenarios, assets, watch: watch.slice(0, 8) };
+}
+
+function buildPrompt(market, news) {
+  const L = ["Aşağıdaki güncel piyasa verisine ve haberlere bakarak kısa vadeli (1-3 gün) bir analiz yap. BIST, USD/TRY, altın ve Bitcoin için olasılıklı senaryolar ver; piyasayı oynatabilecek haberleri ve etkilenen varlıkları açıkla. Sadece bu verilere dayan, uydurma. Yatırım tavsiyesi verme.", "",
+    `Zaman (Türkiye): ${timeFmt.format(new Date())}`, "", "FİYATLAR (gün / hafta / ay):"];
+  market.groups.forEach((g) => g.items.forEach((it) => {
+    if (it.error) return;
+    L.push(`- ${it.name}: ${nf(it.price, 4)} | ${fpct(it.day)} / ${fpct(it.week)} / ${fpct(it.month)}` + (it.rsi != null ? ` | RSI ${it.rsi}` : ""));
+  }));
+  L.push("", "SON HABER BAŞLIKLARI:");
+  news.items.slice(0, 25).forEach((n) => L.push(`- [${n.time}] ${n.title} (${n.source})`));
+  return L.join("\n");
+}
+
+// ------------------------------------------------------------------ veri çekme
+const S = { tab: load("piyasa_tab", "piyasa"), market: null, news: null, analysis: null, newsFilter: "hepsi", marketAt: 0, newsAt: 0, stale: false, busy: false, custom: load("piyasa_ozel", []) };
+
+function allSymbols() {
+  const groups = GROUPS.map(([name, items]) => ({ name, items: items.map(([symbol, nm, key]) => ({ symbol, name: nm, key })) }));
+  if (S.custom.length) groups.push({ name: "Özel", items: S.custom.map((c) => ({ symbol: c.symbol, name: c.name || c.symbol, key: "OZEL" })) });
+  return groups;
+}
+
+// ------------------------------------------------------------------ veri katmanı (kendi sunucumuz yok)
+// Tarayıcılar Yahoo Finance ve Google News'ten doğrudan veri çekemez (CORS engeli). Bu yüzden istekler, herkese açık
+// ücretsiz "CORS aracı" servislerinden geçirilir. Bu servislerin istek sınırı düşüktür: istekleri yavaşlatır,
+// çalışan servisi hatırlar, çalışmayanı atlarız. İstersen Ayarlar'dan kendi aracı adresini de girebilirsin.
+const PROXIES = [
+  { id: "ct", f: (u) => "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(u) },
+  { id: "ao", f: (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u) },
+  { id: "cp", f: (u) => "https://corsproxy.io/?url=" + encodeURIComponent(u) },
+];
+const MAX_PARALLEL = 3, TRY_TIMEOUT_MS = 8000;
+const GAP_MS = { ct: 250, ao: 3100, cp: 600, own: 250 }; // allorigins dakikada ~20 isteğe izin veriyor
+const NET = { active: 0, queue: [], nextSlot: 0, good: load("piyasa_px", "") };
+
+// En fazla 3 istek aynı anda; iki isteğin başlangıcı arasında, çalışan servisin sınırına uygun bir bekleme.
+function netGate(fn) {
+  return new Promise((resolve, reject) => {
+    const run = async () => {
+      NET.active++;
+      const slot = Math.max(Date.now(), NET.nextSlot);
+      NET.nextSlot = slot + (GAP_MS[NET.good] || 250);
+      if (slot > Date.now()) await new Promise((r) => setTimeout(r, slot - Date.now()));
+      fn().then(resolve, reject).finally(() => { NET.active--; const nx = NET.queue.shift(); if (nx) nx(); });
+    };
+    if (NET.active < MAX_PARALLEL) run(); else NET.queue.push(run);
+  });
+}
+
+function proxyList() {
+  const list = [];
+  const own = load("piyasa_proxy", "");
+  if (typeof own === "string" && own.includes("{url}")) list.push({ id: "own", f: (u) => own.replace("{url}", encodeURIComponent(u)) });
+  PROXIES.forEach((p) => list.push(p));
+  list.sort((a, b) => (a.id === NET.good ? -1 : 0) - (b.id === NET.good ? -1 : 0));
+  return list;
+}
+
+// Hedef adresi sırayla her aracıdan dener; ilk geçerli yanıtı döndürür, hiçbiri olmazsa null.
+async function viaProxy(target, isValid) {
+  for (const p of proxyList()) {
+    const ctl = new AbortController();
+    const tm = setTimeout(() => ctl.abort(), TRY_TIMEOUT_MS);
+    try {
+      const r = await fetch(p.f(target), { signal: ctl.signal, cache: "no-store" });
+      if (!r.ok) continue;
+      const t = await r.text();
+      if (isValid(t)) { if (NET.good !== p.id) { NET.good = p.id; store("piyasa_px", p.id); } return t; }
+    } catch (e) { /* bu aracı yanıt vermedi, sıradakini dene */ }
+    finally { clearTimeout(tm); }
+  }
+  return null;
+}
+
+const isYahoo = (t) => { const x = t.trim(); return x.startsWith("{") && x.includes('"chart"'); };
+const isRss = (t) => t.includes("<item>") || t.includes("<item ");
+
+async function quote(sym, gateState) {
+  if (gateState.open) return null; // hiçbir aracı çalışmıyor: kalan istekleri boşuna bekletme
+  const t = await viaProxy(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=3mo`, isYahoo);
+  if (t) { gateState.ok++; try { return JSON.parse(t); } catch (e) { return null; } }
+  gateState.fail++;
+  if (!gateState.ok && gateState.fail >= 4) gateState.open = true;
+  return null;
+}
+
+async function fetchQuotes(symbols) {
+  const st = { ok: 0, fail: 0, open: false };
+  const res = await Promise.all(symbols.map((s) => netGate(() => quote(s, st))));
+  const map = {};
+  symbols.forEach((s, i) => { map[s] = res[i]; });
+  return map;
+}
+
+async function loadMarket() {
+  const groups = allSymbols();
+  const map = await fetchQuotes(groups.flatMap((g) => g.items.map((i) => i.symbol)));
+  const out = groups.map((g) => ({ name: g.name, items: g.items.map((i) => parseQuote(i.symbol, i.name, i.key, map[i.symbol])) }));
+  const ok = out.some((g) => g.items.some((i) => !i.error));
+  if (!ok) throw new Error("piyasa verisi alınamadı");
+  return { groups: out };
+}
+
+const NEWS_QUERIES = [
+  ["borsa istanbul OR dolar TL OR TCMB faiz kararı", "tr"],
+  ["Türkiye ekonomi enflasyon", "tr"],
+  ["Fed interest rate OR inflation OR stock market", "en"],
+  ["bitcoin OR crypto market", "en"],
+  ["oil prices OR gold prices OR geopolitics markets", "en"],
+];
+
+async function loadNews() {
+  const feeds = await Promise.all(NEWS_QUERIES.map(([q, lang]) => netGate(async () => {
+    const loc = lang === "tr" ? { hl: "tr", gl: "TR", ceid: "TR:tr" } : { hl: "en-US", gl: "US", ceid: "US:en" };
+    const u = "https://news.google.com/rss/search?" + new URLSearchParams({ q: q + " when:2d", ...loc });
+    const t = await viaProxy(u, isRss);
+    return t ? parseFeed(t) : [];
+  })));
+  const items = buildNews(feeds);
+  if (!items.length) throw new Error("haber alınamadı");
+  return { items };
+}
+
+async function loadAll() {
+  if (S.busy) return;
+  S.busy = true; $("#refresh").classList.add("spin");
+  const [m, n] = await Promise.allSettled([loadMarket(), loadNews()]);
+  const now = Date.now();
+  if (m.status === "fulfilled") { S.market = m.value; S.marketAt = now; }
+  if (n.status === "fulfilled") { S.news = n.value; S.newsAt = now; }
+  S.stale = m.status !== "fulfilled" || n.status !== "fulfilled";
+  S.failed = { market: m.status !== "fulfilled", news: n.status !== "fulfilled" };
+  if (S.market && S.news) {
+    S.analysis = buildAnalysis(S.market, S.news);
+    store("piyasa_snap", { market: S.market, news: S.news, marketAt: S.marketAt, newsAt: S.newsAt });
+  }
+  S.busy = false; $("#refresh").classList.remove("spin");
+  render();
+}
+
+// ------------------------------------------------------------------ arayüz
+function spark(vals, up) {
+  if (!vals || vals.length < 2) return "";
+  const w = 64, h = 26, mn = Math.min(...vals), mx = Math.max(...vals), r = mx - mn || 1;
+  const pts = vals.map((v, i) => `${((i / (vals.length - 1)) * w).toFixed(1)},${(h - ((v - mn) / r) * h).toFixed(1)}`).join(" ");
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="${up ? "#2ecc71" : "#ff5c5c"}" stroke-width="1.6" points="${pts}"/></svg>`;
+}
+
+function viewMarket() {
+  if (!S.market) return S.failed && S.failed.market ? `<div class="empty">Veriler alınamadı. Ücretsiz aracı servislere şu an ulaşılamıyor olabilir. Birkaç dakika sonra sağ üstteki yenile düğmesine bas. Sorun sürerse Ayarlar → Veri kaynağı bölümüne bak.</div>` : `<div class="empty">Piyasa verisi bekleniyor…</div>`;
+  return S.market.groups.map((g) => `<h2>${esc(g.name)}</h2>` + g.items.map((it) => it.error
+    ? `<div class="row"><div class="l"><div class="nm">${esc(it.name)}</div><div class="sub">${esc(it.error)}</div></div></div>`
+    : `<div class="row"><div class="l"><div class="nm">${esc(it.name)}</div>
+        <div class="sub">hafta ${pc(it.week)} · ay ${pc(it.month)}${it.rsi != null ? " · RSI " + Math.round(it.rsi) : ""}</div></div>
+        ${spark(it.spark, (it.month || 0) >= 0)}
+        <div class="r"><div class="pr">${nf(it.price, pdec(it.price))}</div><div class="chg">${pc(it.day)}</div></div></div>`).join("")).join("");
+}
+
+function viewNews() {
+  if (!S.news) return S.failed && S.failed.news ? `<div class="empty">Veriler alınamadı. Ücretsiz aracı servislere şu an ulaşılamıyor olabilir. Birkaç dakika sonra sağ üstteki yenile düğmesine bas. Sorun sürerse Ayarlar → Veri kaynağı bölümüne bak.</div>` : `<div class="empty">Haberler bekleniyor…</div>`;
+  const items = S.news.items.filter((n) => S.newsFilter === "hepsi" || n.importance >= 2);
+  return `<div class="chips"><button class="chip ${S.newsFilter === "hepsi" ? "on" : ""}" data-filter="hepsi">Tümü</button>
+      <button class="chip ${S.newsFilter === "onemli" ? "on" : ""}" data-filter="onemli">Önemli</button></div>
+    <div class="card news">${items.length ? items.map((n) => `<div class="item">
+      ${n.importance >= 3 ? '<span class="badge hi">önemli</span>' : n.importance >= 2 ? '<span class="badge mid">dikkat</span>' : ""}
+      <a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>
+      <div class="sub">${esc(n.source)} · ${esc(n.time)}${n.tags.length ? " · " + esc(n.tags.join(", ")) : ""}</div></div>`).join("") : `<div class="empty">Bu filtrede haber yok.</div>`}</div>`;
+}
+
+function viewAnalysis() {
+  const a = S.analysis;
+  if (!a) return S.failed && (S.failed.market || S.failed.news) ? `<div class="empty">Veriler alınamadı. Ücretsiz aracı servislere şu an ulaşılamıyor olabilir. Birkaç dakika sonra sağ üstteki yenile düğmesine bas. Sorun sürerse Ayarlar → Veri kaynağı bölümüne bak.</div>` : `<div class="empty">Analiz için veri bekleniyor…</div>`;
+  const cls = ["Güçlü", "Olumlu"].includes(a.risk.label) ? "good" : ["Zayıf", "Olumsuz"].includes(a.risk.label) ? "bad" : "mid";
+  return `<div class="card"><div>Risk iştahı: <span class="risk ${cls}">${esc(a.risk.label)}</span> <span class="sub">${esc(a.updated)}</span></div>
+      <ul class="l">${[...a.risk.why, ...a.summary.slice(1)].map((s) => `<li>${esc(s)}</li>`).join("")}</ul></div>
+    <h2>Piyasayı oynatabilecek haberler</h2>
+    <div class="card news">${a.keyNews.length ? a.keyNews.map((n) => `<div class="item">
+      <span class="badge ${n.importance === "Yüksek" ? "hi" : "mid"}">${n.importance}</span>
+      <a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>
+      <div class="sub">${esc(n.source)} · ${esc(n.time)}</div>
+      ${n.etki.map((e) => `<div class="sub">→ ${esc(e)}</div>`).join("")}
+      ${n.etkilenen.length ? `<div class="sub">Etkilenebilecekler: ${n.etkilenen.map((x) => `${esc(x.ad)} ${x.yon}`).join(" · ")}</div>` : ""}</div>`).join("") : `<div class="sub">Şu an belirgin bir haber yok.</div>`}</div>
+    <h2>Kısa vade senaryoları (1-3 gün)</h2>
+    ${a.scenarios.map((s) => `<div class="scn"><div class="t"><span>${esc(s.name)}</span><span>${nf(s.price, pdec(s.price))}</span></div>
+      <div class="sub">${esc(s.label)}</div>
+      <div class="bar"><i class="b-up" style="width:${s.up}%"></i><i class="b-flat" style="width:${s.flat}%"></i><i class="b-down" style="width:${s.down}%"></i></div>
+      <div class="sub"><span class="up">Yukarı %${s.up}</span> · Yatay %${s.flat} · <span class="down">Aşağı %${s.down}</span></div>
+      <div class="sub">Sık görülen günlük aralık: ${nf(s.low, pdec(s.price))} – ${nf(s.high, pdec(s.price))}</div>
+      <ul class="l sub">${s.why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>`).join("")}
+    <h2>İzlenecekler</h2><div class="card"><ul class="l">${a.watch.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>
+    <details class="card"><summary>Tüm varlıkların teknik durumu</summary>${a.assets.map((g) => `<div class="sub" style="margin-top:8px"><b>${esc(g.group)}</b></div>
+      <table class="t">${g.items.map((i) => `<tr><td>${esc(i.name)}</td><td>${esc(i.label)}</td><td class="sub">${i.rsi != null ? "RSI " + Math.round(i.rsi) : ""}</td></tr>`).join("")}</table>`).join("")}</details>
+    <p class="sub">Senaryo yüzdeleri kural tabanlı kaba bir tahmindir, kesin değildir. Yatırım tavsiyesi değildir.</p>`;
+}
+
+let installEvt = null;
+function viewSettings() {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  return `<h2>Uygulamayı yükle</h2><div class="card">
+      ${standalone ? `<div class="sub">Uygulama zaten ana ekranda açık. 👍</div>`
+        : installEvt ? `<button class="btn" id="install">Ana ekrana ekle</button>`
+        : ios ? `<div class="sub">iPhone: Safari'de alttaki <b>Paylaş</b> düğmesine bas, <b>Ana Ekrana Ekle</b>'yi seç.</div>`
+        : `<div class="sub">Android: Chrome'da sağ üstteki <b>⋮</b> menüsünden <b>Uygulamayı yükle</b> veya <b>Ana ekrana ekle</b>'yi seç.</div>`}</div>
+    <h2>Özel semboller</h2><div class="card">
+      <div class="flex"><input class="txt" id="symIn" placeholder="ör. SASA.IS, TSLA, XRP-USD" autocapitalize="characters" autocomplete="off"><button class="btn" id="symAdd">Ekle</button></div>
+      <div class="sub" id="symMsg" style="margin-top:6px">BIST hisseleri için sonuna .IS ekle (SASA.IS).</div>
+      ${S.custom.map((c) => `<div class="flex" style="justify-content:space-between"><span>${esc(c.symbol)}</span><button class="x" data-rm="${esc(c.symbol)}" aria-label="Kaldır">×</button></div>`).join("")}</div>
+    <h2>Veri kaynağı (gelişmiş)</h2><div class="card">
+      <div class="sub">Veriler ücretsiz genel aracı servislerden geçer; bazen yavaşlayabilir veya sınıra takılabilir. Kendi aracı adresin varsa içinde <b>{url}</b> geçecek şekilde yaz (ör. https://benim-araci.example/?u={url}). Boş bırakırsan hazır servisler kullanılır.</div>
+      <div class="flex" style="margin-top:8px"><input class="txt" id="pxIn" placeholder="boş = hazır servisler" value="${esc(load("piyasa_proxy", "") || "")}" autocomplete="off" autocapitalize="off"><button class="btn" id="pxSave">Kaydet</button></div>
+      <div class="sub" id="pxMsg" style="margin-top:6px">Son çalışan servis: ${esc(NET.good ? ({ ct: "codetabs", ao: "allorigins", cp: "corsproxy", own: "kendi adresin" }[NET.good] || NET.good) : "henüz yok")}</div></div>
+    <h2>Daha derin yorum için</h2><div class="card">
+      <button class="btn ghost" id="copyAI" style="width:100%">Claude için veriyi kopyala</button>
+      <div class="sub" id="copyMsg" style="margin-top:6px">Güncel veriyi kopyalayıp ücretsiz Claude sohbetine yapıştırarak sohbet şeklinde yorum isteyebilirsin.</div></div>
+    <h2>Hakkında</h2><div class="card"><div class="sub">Piyasa Ajanım · Veriler Yahoo Finance ve Google News'ten, ücretsiz genel aracı servisler üzerinden çekilir; gecikmeli veya eksik olabilir. Analiz kural tabanlıdır (trend, RSI, oynaklık, haber başlığındaki anahtar kelimeler). Bu uygulama bilgilendirme amaçlıdır, yatırım tavsiyesi değildir.</div></div>`;
+}
+
+function render() {
+  const view = $("#view");
+  const y = window.scrollY;
+  view.innerHTML = S.tab === "piyasa" ? viewMarket() : S.tab === "haber" ? viewNews() : S.tab === "analiz" ? viewAnalysis() : viewSettings();
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab));
+  let upd = S.marketAt ? "Piyasa " + clockFmt.format(new Date(S.marketAt)) : (S.failed && S.failed.market ? "veri alınamadı" : "yükleniyor…");
+  if (S.newsAt) upd += " · Haber " + clockFmt.format(new Date(S.newsAt));
+  $("#upd").innerHTML = esc(upd) + (S.stale ? ` <span class="warn">· eski veri olabilir</span>` : "");
+  window.scrollTo(0, y);
+}
+
+// ------------------------------------------------------------------ olaylar
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.tab) { S.tab = t.dataset.tab; store("piyasa_tab", S.tab); window.scrollTo(0, 0); render(); }
+  else if (t.dataset.filter) { S.newsFilter = t.dataset.filter; render(); }
+  else if (t.id === "refresh") loadAll();
+  else if (t.id === "install" && installEvt) { installEvt.prompt(); installEvt = null; render(); }
+  else if (t.dataset.rm) { S.custom = S.custom.filter((c) => c.symbol !== t.dataset.rm); store("piyasa_ozel", S.custom); render(); loadAll(); }
+  else if (t.id === "symAdd") {
+    const sym = ($("#symIn").value || "").trim().toUpperCase(); const msg = $("#symMsg");
+    if (!SYMBOL_RE.test(sym)) { msg.innerHTML = `<span class="err">Geçersiz sembol.</span>`; return; }
+    if (S.custom.length >= 8) { msg.innerHTML = `<span class="err">En fazla 8 özel sembol eklenebilir.</span>`; return; }
+    if (S.custom.some((c) => c.symbol === sym) || GROUPS.some(([, it]) => it.some((x) => x[0] === sym))) { msg.textContent = "Bu sembol zaten listede."; return; }
+    msg.textContent = "Kontrol ediliyor…";
+    const map = await fetchQuotes([sym]);
+    if (parseQuote(sym, sym, "OZEL", map[sym]).error) { msg.innerHTML = `<span class="err">Veri bulunamadı. Yahoo Finance sembolü gir (SASA.IS, TSLA, XRP-USD).</span>`; return; }
+    S.custom.push({ symbol: sym, name: sym }); store("piyasa_ozel", S.custom); render(); loadAll();
+  }
+  else if (t.id === "pxSave") {
+    const v = ($("#pxIn").value || "").trim(); const msg = $("#pxMsg");
+    if (v && !(/^https:\/\//i.test(v) && v.includes("{url}"))) { msg.innerHTML = `<span class="err">Adres https:// ile başlamalı ve {url} içermeli.</span>`; return; }
+    store("piyasa_proxy", v); NET.good = ""; msg.textContent = v ? "Kaydedildi, veriler yenileniyor…" : "Hazır servisler kullanılacak, veriler yenileniyor…"; loadAll();
+  }
+  else if (t.id === "copyAI") {
+    const msg = $("#copyMsg");
+    if (!S.market || !S.news) { msg.textContent = "Önce veriler yüklenmeli."; return; }
+    try { await navigator.clipboard.writeText(buildPrompt(S.market, S.news)); msg.innerHTML = `Kopyalandı. <a href="https://claude.ai/new" target="_blank" rel="noopener" style="color:var(--accent)">Claude'u aç</a> ve yapıştır.`; }
+    catch (err) { msg.textContent = "Kopyalanamadı; tarayıcı izin vermedi."; }
+  }
+});
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; if (S.tab === "ayar") render(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - S.marketAt > 120000) loadAll(); });
+setInterval(() => { if (document.visibilityState === "visible") loadAll(); }, 300000); // ücretsiz aracı servisleri yormamak için 5 dk
+
+// ------------------------------------------------------------------ başlat
+if (typeof document !== "undefined" && document.getElementById("view")) {
+  const snap = load("piyasa_snap", null);
+  if (snap && snap.market && snap.news) {
+    S.market = snap.market; S.news = snap.news; S.marketAt = snap.marketAt; S.newsAt = snap.newsAt; S.stale = true;
+    try { S.analysis = buildAnalysis(S.market, S.news); } catch (e) { /* eski kayıt bozuksa yoksay */ }
+  }
+  render(); loadAll();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+}
