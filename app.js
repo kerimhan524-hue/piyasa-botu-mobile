@@ -367,13 +367,52 @@ async function fetchQuotes(symbols) {
   return map;
 }
 
-async function loadMarket() {
+// ------------------------------------------------------------------ hazır veri (GitHub'ın topladığı dosya)
+// Fiyat ve haberleri GitHub her 15 dakikada bir toplayıp depodaki "veri" dalına yazar (bkz. OKU-BENI.md).
+// Uygulama önce bu dosyayı okur; olmazsa yukarıdaki aracı servislere döner.
+const SNAP = { err: "", at: 0 };
+function snapshotUrl() {
+  const own = load("piyasa_snap_url", "");
+  if (typeof own === "string" && /^https:\/\//.test(own)) return own;
+  const h = location.hostname;
+  if (h.endsWith(".github.io")) {
+    const repo = location.pathname.split("/")[1];
+    if (repo) return `https://raw.githubusercontent.com/${h.split(".")[0]}/${repo}/veri/veri.json`;
+  }
+  return null;
+}
+async function fetchSnapshot() {
+  const u = snapshotUrl();
+  if (!u) { SNAP.err = "adres belirlenemedi"; return null; }
+  const ctl = new AbortController();
+  const tm = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const r = await fetch(u + (u.includes("?") ? "&" : "?") + "t=" + Math.floor(Date.now() / 60000), { signal: ctl.signal, cache: "no-store" });
+    if (!r.ok) { SNAP.err = r.status === 404 ? "veri dosyası henüz oluşmamış (GitHub'da Actions → Veri Topla çalıştı mı?)" : "HTTP " + r.status; return null; }
+    const j = await r.json();
+    if (!j || !j.quotes || !j.at) { SNAP.err = "veri dosyası bozuk"; return null; }
+    SNAP.err = ""; SNAP.at = j.at;
+    return j;
+  } catch (e) { SNAP.err = "veri dosyasına ulaşılamadı"; return null; }
+  finally { clearTimeout(tm); }
+}
+
+async function loadMarket(snap) {
   const groups = allSymbols();
-  const map = await fetchQuotes(groups.flatMap((g) => g.items.map((i) => i.symbol)));
+  const symbols = groups.flatMap((g) => g.items.map((i) => i.symbol));
+  const map = {};
+  if (snap) {
+    // Hazır veri dosyasında olanlar oradan; dosyada hiç yer almayanlar (kendi eklediğin semboller) aracı servislerle, en fazla 15 sn beklenerek
+    symbols.forEach((s) => { if (snap.quotes[s]) map[s] = snap.quotes[s]; });
+    const extra = symbols.filter((s) => !(s in snap.quotes));
+    if (extra.length) Object.assign(map, await Promise.race([fetchQuotes(extra), new Promise((r) => setTimeout(() => r({}), 15000))]));
+  } else {
+    Object.assign(map, await fetchQuotes(symbols));
+  }
   const out = groups.map((g) => ({ name: g.name, items: g.items.map((i) => parseQuote(i.symbol, i.name, i.key, map[i.symbol])) }));
   const ok = out.some((g) => g.items.some((i) => !i.error));
   if (!ok) throw new Error("piyasa verisi alınamadı");
-  return { groups: out };
+  return { groups: out, at: snap ? snap.at : 0 };
 }
 
 const NEWS_QUERIES = [
@@ -384,7 +423,11 @@ const NEWS_QUERIES = [
   ["oil prices OR gold prices OR geopolitics markets", "en"],
 ];
 
-async function loadNews() {
+async function loadNews(snap) {
+  if (snap && Array.isArray(snap.feeds) && snap.feeds.some(Boolean)) {
+    const items = buildNews(snap.feeds.map((x) => (x ? parseFeed(x) : [])));
+    if (items.length) return { items, at: snap.at };
+  }
   const feeds = await Promise.all(NEWS_QUERIES.map(([q, lang]) => netGate(async () => {
     const loc = lang === "tr" ? { hl: "tr", gl: "TR", ceid: "TR:tr" } : { hl: "en-US", gl: "US", ceid: "US:en" };
     const u = "https://news.google.com/rss/search?" + new URLSearchParams({ q: q + " when:2d", ...loc });
@@ -393,18 +436,20 @@ async function loadNews() {
   })));
   const items = buildNews(feeds);
   if (!items.length) throw new Error("haber alınamadı");
-  return { items };
+  return { items, at: 0 };
 }
 
 async function loadAll() {
   if (S.busy) return;
   S.busy = true; $("#refresh").classList.add("spin");
-  const [m, n] = await Promise.allSettled([loadMarket(), loadNews()]);
+  const snap = await fetchSnapshot();
+  const [m, n] = await Promise.allSettled([loadMarket(snap), loadNews(snap)]);
   const now = Date.now();
-  if (m.status === "fulfilled") { S.market = m.value; S.marketAt = now; }
-  if (n.status === "fulfilled") { S.news = n.value; S.newsAt = now; }
-  S.stale = m.status !== "fulfilled" || n.status !== "fulfilled";
+  if (m.status === "fulfilled") { S.market = m.value; S.marketAt = m.value.at || now; }
+  if (n.status === "fulfilled") { S.news = n.value; S.newsAt = n.value.at || now; }
   S.failed = { market: m.status !== "fulfilled", news: n.status !== "fulfilled" };
+  // 90 dakikadan eski veri ya da başarısız yükleme: uyarı göster
+  S.stale = S.failed.market || S.failed.news || now - Math.min(S.marketAt || 0, S.newsAt || 0) > 90 * 60000;
   if (S.market && S.news) {
     S.analysis = buildAnalysis(S.market, S.news);
     store("piyasa_snap", { market: S.market, news: S.news, marketAt: S.marketAt, newsAt: S.newsAt });
@@ -422,7 +467,7 @@ function spark(vals, up) {
 }
 
 function viewMarket() {
-  if (!S.market) return S.failed && S.failed.market ? `<div class="empty">Veriler alınamadı. Ücretsiz aracı servislere şu an ulaşılamıyor olabilir. Birkaç dakika sonra sağ üstteki yenile düğmesine bas. Sorun sürerse Ayarlar → Veri kaynağı bölümüne bak.</div>` : `<div class="empty">Piyasa verisi bekleniyor…</div>`;
+  if (!S.market) return S.failed && S.failed.market ? `<div class="empty">Veriler alınamadı. Hazır veri dosyası okunamadı ve yedek servislere de ulaşılamadı. Birkaç dakika sonra sağ üstteki yenile düğmesine bas. Nedeni görmek için Ayarlar → Veri kaynağı bölümüne bak.</div>` : `<div class="empty">Piyasa verisi bekleniyor…</div>`;
   return S.market.groups.map((g) => `<h2>${esc(g.name)}</h2>` + g.items.map((it) => it.error
     ? `<div class="row"><div class="l"><div class="nm">${esc(it.name)}</div><div class="sub">${esc(it.error)}</div></div></div>`
     : `<div class="row"><div class="l"><div class="nm">${esc(it.name)}</div>
@@ -432,7 +477,7 @@ function viewMarket() {
 }
 
 function viewNews() {
-  if (!S.news) return S.failed && S.failed.news ? `<div class="empty">Veriler alınamadı. Ücretsiz aracı servislere şu an ulaşılamıyor olabilir. Birkaç dakika sonra sağ üstteki yenile düğmesine bas. Sorun sürerse Ayarlar → Veri kaynağı bölümüne bak.</div>` : `<div class="empty">Haberler bekleniyor…</div>`;
+  if (!S.news) return S.failed && S.failed.news ? `<div class="empty">Veriler alınamadı. Hazır veri dosyası okunamadı ve yedek servislere de ulaşılamadı. Birkaç dakika sonra sağ üstteki yenile düğmesine bas. Nedeni görmek için Ayarlar → Veri kaynağı bölümüne bak.</div>` : `<div class="empty">Haberler bekleniyor…</div>`;
   const items = S.news.items.filter((n) => S.newsFilter === "hepsi" || n.importance >= 2);
   return `<div class="chips"><button class="chip ${S.newsFilter === "hepsi" ? "on" : ""}" data-filter="hepsi">Tümü</button>
       <button class="chip ${S.newsFilter === "onemli" ? "on" : ""}" data-filter="onemli">Önemli</button></div>
@@ -444,7 +489,7 @@ function viewNews() {
 
 function viewAnalysis() {
   const a = S.analysis;
-  if (!a) return S.failed && (S.failed.market || S.failed.news) ? `<div class="empty">Veriler alınamadı. Ücretsiz aracı servislere şu an ulaşılamıyor olabilir. Birkaç dakika sonra sağ üstteki yenile düğmesine bas. Sorun sürerse Ayarlar → Veri kaynağı bölümüne bak.</div>` : `<div class="empty">Analiz için veri bekleniyor…</div>`;
+  if (!a) return S.failed && (S.failed.market || S.failed.news) ? `<div class="empty">Veriler alınamadı. Hazır veri dosyası okunamadı ve yedek servislere de ulaşılamadı. Birkaç dakika sonra sağ üstteki yenile düğmesine bas. Nedeni görmek için Ayarlar → Veri kaynağı bölümüne bak.</div>` : `<div class="empty">Analiz için veri bekleniyor…</div>`;
   const cls = ["Güçlü", "Olumlu"].includes(a.risk.label) ? "good" : ["Zayıf", "Olumsuz"].includes(a.risk.label) ? "bad" : "mid";
   return `<div class="card"><div>Risk iştahı: <span class="risk ${cls}">${esc(a.risk.label)}</span> <span class="sub">${esc(a.updated)}</span></div>
       <ul class="l">${[...a.risk.why, ...a.summary.slice(1)].map((s) => `<li>${esc(s)}</li>`).join("")}</ul></div>
@@ -481,14 +526,15 @@ function viewSettings() {
       <div class="flex"><input class="txt" id="symIn" placeholder="ör. SASA.IS, TSLA, XRP-USD" autocapitalize="characters" autocomplete="off"><button class="btn" id="symAdd">Ekle</button></div>
       <div class="sub" id="symMsg" style="margin-top:6px">BIST hisseleri için sonuna .IS ekle (SASA.IS).</div>
       ${S.custom.map((c) => `<div class="flex" style="justify-content:space-between"><span>${esc(c.symbol)}</span><button class="x" data-rm="${esc(c.symbol)}" aria-label="Kaldır">×</button></div>`).join("")}</div>
-    <h2>Veri kaynağı (gelişmiş)</h2><div class="card">
-      <div class="sub">Veriler ücretsiz genel aracı servislerden geçer; bazen yavaşlayabilir veya sınıra takılabilir. Kendi aracı adresin varsa içinde <b>{url}</b> geçecek şekilde yaz (ör. https://benim-araci.example/?u={url}). Boş bırakırsan hazır servisler kullanılır.</div>
+    <h2>Veri kaynağı</h2><div class="card">
+      <div class="sub">Veriler önce GitHub'ın topladığı hazır dosyadan okunur. O yoksa ücretsiz genel aracı servislere dönülür; bunlar bazen yavaşlar veya sınıra takılır. Yedek için kendi aracı adresin varsa içinde <b>{url}</b> geçecek şekilde yaz (ör. https://benim-araci.example/?u={url}). Boş bırakırsan hazır servisler kullanılır.</div>
       <div class="flex" style="margin-top:8px"><input class="txt" id="pxIn" placeholder="boş = hazır servisler" value="${esc(load("piyasa_proxy", "") || "")}" autocomplete="off" autocapitalize="off"><button class="btn" id="pxSave">Kaydet</button></div>
-      <div class="sub" id="pxMsg" style="margin-top:6px">Son çalışan servis: ${esc(NET.good ? ({ ct: "codetabs", ao: "allorigins", cp: "corsproxy", own: "kendi adresin" }[NET.good] || NET.good) : "henüz yok")}</div></div>
+      <div class="sub" style="margin-top:8px"><b>Hazır veri:</b> ${SNAP.err ? `<span class="err">${esc(SNAP.err)}</span>` : SNAP.at ? "son dosya " + esc(timeFmt.format(new Date(SNAP.at))) + " (" + Math.max(0, Math.round((Date.now() - SNAP.at) / 60000)) + " dk önce)" : "henüz okunmadı"}</div>
+      <div class="sub" id="pxMsg" style="margin-top:6px">Yedek servislerden son çalışan: ${esc(NET.good ? ({ ct: "codetabs", ao: "allorigins", cp: "corsproxy", own: "kendi adresin" }[NET.good] || NET.good) : "henüz yok")}</div></div>
     <h2>Daha derin yorum için</h2><div class="card">
       <button class="btn ghost" id="copyAI" style="width:100%">Claude için veriyi kopyala</button>
       <div class="sub" id="copyMsg" style="margin-top:6px">Güncel veriyi kopyalayıp ücretsiz Claude sohbetine yapıştırarak sohbet şeklinde yorum isteyebilirsin.</div></div>
-    <h2>Hakkında</h2><div class="card"><div class="sub">Piyasa Ajanım · Veriler Yahoo Finance ve Google News'ten, ücretsiz genel aracı servisler üzerinden çekilir; gecikmeli veya eksik olabilir. Analiz kural tabanlıdır (trend, RSI, oynaklık, haber başlığındaki anahtar kelimeler). Bu uygulama bilgilendirme amaçlıdır, yatırım tavsiyesi değildir.</div></div>`;
+    <h2>Hakkında</h2><div class="card"><div class="sub">Piyasa Ajanım · Veriler Yahoo Finance ve Google News'ten, GitHub üzerinde 15 dakikada bir toplanarak gelir; gecikmeli veya eksik olabilir. Analiz kural tabanlıdır (trend, RSI, oynaklık, haber başlığındaki anahtar kelimeler). Bu uygulama bilgilendirme amaçlıdır, yatırım tavsiyesi değildir.</div></div>`;
 }
 
 function render() {
