@@ -115,6 +115,25 @@ function parseQuote(symbol, name, key, raw) {
   return out;
 }
 
+// FININTCORE için mum serisi (zaman, açılış, yüksek, düşük, kapanış, hacim). Eski veri biçiminde yalnızca kapanış olabilir.
+function extractSeries(raw) {
+  try {
+    const res = raw.chart.result[0], q = res.indicators.quote[0], n = q.close.length;
+    const ts = res.timestamp || [];
+    const has = (k) => Array.isArray(q[k]) && q[k].length === n;
+    const hasT = ts.length === n, o = has("open"), h = has("high"), l = has("low"), v = has("volume");
+    const out = { t: [], c: [] }; if (o && h && l) { out.o = []; out.h = []; out.l = []; } if (v) out.v = [];
+    const r4 = (x) => Math.round(x * 1e4) / 1e4;
+    for (let i = 0; i < n; i++) {
+      const c = q.close[i]; if (c == null || !isFinite(c)) continue;
+      out.c.push(r4(c)); out.t.push(hasT ? ts[i] * 1000 : null);
+      if (out.o) { out.o.push(q.open[i] == null ? r4(c) : r4(q.open[i])); out.h.push(q.high[i] == null ? r4(c) : r4(q.high[i])); out.l.push(q.low[i] == null ? r4(c) : r4(q.low[i])); }
+      if (out.v) out.v.push(q.volume[i] == null ? 0 : Math.round(q.volume[i]));
+    }
+    return out.c.length >= 2 ? out : null;
+  } catch (e) { return null; }
+}
+
 // ------------------------------------------------------------------ haberler
 function classify(title) {
   const t = title.replace(/İ/g, "i");
@@ -287,7 +306,7 @@ function buildPrompt(market, news) {
 }
 
 // ------------------------------------------------------------------ veri çekme
-const S = { tab: load("piyasa_tab", "piyasa"), market: null, news: null, analysis: null, newsFilter: "hepsi", marketAt: 0, newsAt: 0, stale: false, busy: false, custom: load("piyasa_ozel", []) };
+const S = { tab: load("piyasa_tab", "piyasa"), market: null, news: null, analysis: null, newsFilter: "hepsi", marketAt: 0, newsAt: 0, stale: false, busy: false, custom: load("piyasa_ozel", []), series: load("finint_series", {}) };
 
 function allSymbols() {
   const groups = GROUPS.map(([name, items]) => ({ name, items: items.map(([symbol, nm, key]) => ({ symbol, name: nm, key })) }));
@@ -352,7 +371,7 @@ const isRss = (t) => t.includes("<item>") || t.includes("<item ");
 
 async function quote(sym, gateState) {
   if (gateState.open) return null; // hiçbir aracı çalışmıyor: kalan istekleri boşuna bekletme
-  const t = await viaProxy(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=3mo`, isYahoo);
+  const t = await viaProxy(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=1y`, isYahoo);
   if (t) { gateState.ok++; try { return JSON.parse(t); } catch (e) { return null; } }
   gateState.fail++;
   if (!gateState.ok && gateState.fail >= 4) gateState.open = true;
@@ -412,7 +431,8 @@ async function loadMarket(snap) {
   const out = groups.map((g) => ({ name: g.name, items: g.items.map((i) => parseQuote(i.symbol, i.name, i.key, map[i.symbol])) }));
   const ok = out.some((g) => g.items.some((i) => !i.error));
   if (!ok) throw new Error("piyasa verisi alınamadı");
-  return { groups: out, at: snap ? snap.at : 0 };
+  const series = {}; symbols.forEach((s) => { const x = map[s] ? extractSeries(map[s]) : null; if (x) series[s] = x; });
+  return { groups: out, at: snap ? snap.at : 0, series };
 }
 
 const NEWS_QUERIES = [
@@ -445,7 +465,10 @@ async function loadAll() {
   const snap = await fetchSnapshot();
   const [m, n] = await Promise.allSettled([loadMarket(snap), loadNews(snap)]);
   const now = Date.now();
-  if (m.status === "fulfilled") { S.market = m.value; S.marketAt = m.value.at || now; }
+  if (m.status === "fulfilled") {
+    const { series, ...mk } = m.value; S.market = mk; S.marketAt = mk.at || now;
+    if (series && Object.keys(series).length) { S.series = { ...S.series, ...series }; store("finint_series", S.series); }
+  }
   if (n.status === "fulfilled") { S.news = n.value; S.newsAt = n.value.at || now; }
   S.failed = { market: m.status !== "fulfilled", news: n.status !== "fulfilled" };
   // 90 dakikadan eski veri ya da başarısız yükleme: uyarı göster
@@ -470,7 +493,7 @@ function viewMarket() {
   if (!S.market) return S.failed && S.failed.market ? `<div class="empty">Veriler alınamadı. Hazır veri dosyası okunamadı ve yedek servislere de ulaşılamadı. Birkaç dakika sonra sağ üstteki yenile düğmesine bas. Nedeni görmek için Ayarlar → Veri kaynağı bölümüne bak.</div>` : `<div class="empty">Piyasa verisi bekleniyor…</div>`;
   return S.market.groups.map((g) => `<h2>${esc(g.name)}</h2>` + g.items.map((it) => it.error
     ? `<div class="row"><div class="l"><div class="nm">${esc(it.name)}</div><div class="sub">${esc(it.error)}</div></div></div>`
-    : `<div class="row"><div class="l"><div class="nm">${esc(it.name)}</div>
+    : `<div class="row tap" data-sym="${esc(it.symbol)}" role="button" tabindex="0"><div class="l"><div class="nm">${esc(it.name)}</div>
         <div class="sub">hafta ${pc(it.week)} · ay ${pc(it.month)}${it.rsi != null ? " · RSI " + Math.round(it.rsi) : ""}</div></div>
         ${spark(it.spark, (it.month || 0) >= 0)}
         <div class="r"><div class="pr">${nf(it.price, pdec(it.price))}</div><div class="chg">${pc(it.day)}</div></div></div>`).join("")).join("");
@@ -540,12 +563,13 @@ function viewSettings() {
 function render() {
   const view = $("#view");
   const y = window.scrollY;
-  view.innerHTML = S.tab === "piyasa" ? viewMarket() : S.tab === "haber" ? viewNews() : S.tab === "analiz" ? viewAnalysis() : viewSettings();
+  view.innerHTML = S.tab === "piyasa" ? viewMarket() : S.tab === "haber" ? viewNews() : S.tab === "analiz" ? viewAnalysis() : S.tab === "ai" ? (window.viewAI ? window.viewAI() : "") : viewSettings();
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab));
   let upd = S.marketAt ? "Piyasa " + clockFmt.format(new Date(S.marketAt)) : (S.failed && S.failed.market ? "veri alınamadı" : "yükleniyor…");
   if (S.newsAt) upd += " · Haber " + clockFmt.format(new Date(S.newsAt));
   $("#upd").innerHTML = esc(upd) + (S.stale ? ` <span class="warn">· eski veri olabilir</span>` : "");
   window.scrollTo(0, y);
+  if (S.tab === "ai" && window.afterRenderAI) window.afterRenderAI();
 }
 
 // ------------------------------------------------------------------ olaylar

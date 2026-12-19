@@ -43,21 +43,44 @@ def http_get(url, tries=3, timeout=20):
     return None
 
 
+BARS = 260  # yaklaşık 1 yıllık günlük mum
+
+
+def _r(arr, nd):
+    return [None if v is None else round(v, nd) for v in arr]
+
+
 def trim(raw):
-    """Uygulamanın ihtiyaç duyduğu alanları bırakıp dosyayı küçültür."""
+    """Uygulamanın ve FININTCORE'un ihtiyaç duyduğu alanları (zaman, açılış, yüksek, düşük, kapanış, hacim) bırakıp dosyayı küçültür.
+    Eski uygulama sürümleriyle uyum için kapanışlar yine indicators.quote[0].close altında durur."""
     res = raw["chart"]["result"][0]
-    closes = res["indicators"]["quote"][0]["close"][-70:]
-    closes = [None if c is None else round(c, 4) for c in closes]
+    q = res["indicators"]["quote"][0]
+    closes = q["close"][-BARS:]
+    n = len(closes)
+
+    def tail(key, nd):
+        a = (q.get(key) or [])[-n:]
+        if len(a) != n:  # alan yok ya da uzunluk tutmuyor → hizayı bozmamak için boş geç
+            return [None] * n
+        return _r(a, nd)
+
+    ts = (res.get("timestamp") or [])[-n:]
+    if len(ts) != n:
+        ts = []
     meta = res.get("meta") or {}
     return {"chart": {"result": [{
         "meta": {"regularMarketPrice": meta.get("regularMarketPrice"), "chartPreviousClose": meta.get("chartPreviousClose")},
-        "indicators": {"quote": [{"close": closes}]},
+        "timestamp": ts,
+        "indicators": {"quote": [{
+            "open": tail("open", 4), "high": tail("high", 4), "low": tail("low", 4),
+            "close": _r(closes, 4), "volume": [None if v is None else int(v) for v in tail("volume", 0)],
+        }]},
     }]}}
 
 
 def quote(sym):
     for host in ("query1", "query2"):
-        url = f"https://{host}.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?interval=1d&range=3mo"
+        url = f"https://{host}.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?interval=1d&range=1y"
         t = http_get(url)
         if not t:
             continue
