@@ -1,6 +1,6 @@
 // Service worker: uygulama kabuğunu önbelleğe alır, internet yokken uygulamanın açılmasını sağlar.
 // Yalnızca kendi dosyalarımız önbelleğe alınır; veri istekleri başka adreslere gider ve buradan geçmez.
-const V = "piyasa-s2";
+const V = "piyasa-s3";
 const SHELL = ["./", "app.js", "finintcore.js", "ai-view.js", "ai.css", "manifest.webmanifest", "icon-192.png"];
 
 self.addEventListener("install", (e) => {

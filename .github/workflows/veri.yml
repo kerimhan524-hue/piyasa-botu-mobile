@@ -21,8 +21,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Önceki keşfet verisini al (bazı semboller alınamazsa korunur)
+        run: curl -fsSL --max-time 30 "https://raw.githubusercontent.com/${{ github.repository }}/veri/kesfet.json" -o onceki_kesfet.json || true
+
       - name: Veriyi çek
-        run: python3 veri_cek.py veri_cikti/veri.json
+        run: python3 veri_cek.py veri_cikti/veri.json onceki_kesfet.json
 
       - name: veri dalına yaz
         run: |
@@ -30,6 +33,6 @@ jobs:
           git init -q -b veri
           git config user.name "veri-botu"
           git config user.email "veri-botu@users.noreply.github.com"
-          git add veri.json
+          git add -A .
           git commit -q -m "veri $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/veri

@@ -17,7 +17,8 @@
 
   function assets() {
     const out = [];
-    (S.market ? S.market.groups : []).forEach((g) => g.items.forEach((it) => { if (!it.error && S.series[it.symbol]) out.push({ symbol: it.symbol, name: it.name, group: g.name }); }));
+    const add = (groups) => groups.forEach((g) => g.items.forEach((it) => { if (!it.error && S.series[it.symbol] && !out.some((x) => x.symbol === it.symbol)) out.push({ symbol: it.symbol, name: it.name, group: g.name }); }));
+    add(S.market ? S.market.groups : []); add(S.disc ? S.disc.groups : []);
     return out;
   }
   function resultFor(sym) {
@@ -27,6 +28,15 @@
     return A.cache[key];
   }
   A.names = {};
+  function findItem(sym) {
+    for (const src of [S.market, S.disc]) if (src) for (const g of src.groups) for (const it of g.items) if (it.symbol === sym && !it.error) return it;
+    return null;
+  }
+  const rtf = (lang) => { try { return new Intl.RelativeTimeFormat(locOf(lang), { numeric: "auto" }); } catch (e) { return null; } };
+  function relTime(ms, lang) {
+    if (!ms) return ""; const r = rtf(lang), d = (ms - Date.now()) / 60000; if (!r) return "";
+    const a = Math.abs(d); return a < 60 ? r.format(Math.round(d), "minute") : a < 1440 ? r.format(Math.round(d / 60), "hour") : r.format(Math.round(d / 1440), "day");
+  }
 
   // ------------------------------------------------------------ grafik (SVG)
   function chartSvg(sym, r, lang) {
@@ -96,6 +106,14 @@
     const legend = `<div class="ai-legend" dir="${dirOf(lang)}"><span><i style="border-color:#f0b429"></i>${esc(u.legend.sma20)}</span><span><i style="border-color:#b07cff"></i>${esc(u.legend.sma50)}</span><span><i style="border-color:#5aa9ff"></i>${esc(u.legend.bands)}</span><span><i style="border-color:#2ecc71;border-top-style:dashed"></i>${esc(u.legend.level)}</span></div>`;
     const tile = (k, v, cls) => `<div><small>${esc(u.metrics[k])}</small><b${cls ? ` class="${cls}"` : ""}>${esc(String(v))}</b></div>`;
     const metrics = `<div class="ai-metrics">${tile("price", m.price + (m.d1 ? " (" + m.d1 + "%)" : ""), up ? "up" : "dn")}${tile("rsi", m.rsi)}${tile("trend", m.trend)}${tile("align", m.align)}${tile("atr", m.atrPct)}${tile("pos", m.pos)}</div>`;
+    const it = findItem(A.sym), fdate = new Intl.DateTimeFormat(locOf(lang), { day: "numeric", month: "short" });
+    const titleCard = `<div class="ai-title" dir="${dirOf(lang)}">${iconHtml(A.sym, A.names[A.sym] || A.sym)}<div><b>${esc(A.names[A.sym] || A.sym)}</b><small dir="ltr">${esc(A.sym)}</small></div></div>`;
+    const techEv = FC.events(S.series[A.sym], lang);
+    const newsList = S.disc && S.disc.news ? S.disc.news[A.sym] : null;
+    const techHtml = techEv.length ? `<ul>${techEv.map((e) => `<li><small>${esc(e.ago)}${e.t ? " · " + esc(fdate.format(new Date(e.t))) : ""}</small><br>${esc(e.text)}</li>`).join("")}</ul>` : `<div class="ai-note" style="padding:0 14px 12px">${esc(u.ev.noTech)}</div>`;
+    const newsHtml = !S.disc ? `<div class="ai-note" style="padding:0 14px 12px">${esc(S.discBusy ? u.loading : u.ev.noNews)}</div>`
+      : newsList && newsList.length ? `<ul class="ai-news">${newsList.map((n) => `<li dir="auto"><a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a><br><small>${esc(n.source || "")}${n.t ? " · " + esc(relTime(n.t, lang)) : ""}</small></li>`).join("")}</ul>` : `<div class="ai-note" style="padding:0 14px 12px">${esc(u.ev.noNews)}</div>`;
+    const events = `<details class="ai-ev" open><summary>${esc(u.ev.title)}</summary><div class="ai-sub">${esc(u.ev.news)}</div>${newsHtml}<div class="ai-note" style="padding:0 14px 8px">${esc(u.ev.newsNote)}</div><div class="ai-sub">${esc(u.ev.tech)}</div>${techHtml}<div class="ai-note" style="padding:0 14px 12px">${esc(u.ev.techNote)}</div></details>`;
     const summary = `<div class="ai-card"><div class="ai-head">${esc(n.headline)}</div><div class="ai-note">${esc(n.agreement.note)}</div></div>`;
     const chips = Object.keys(u.chips).map((k) => `<button data-ai-chip="${k}">${esc(u.chips[k])}</button>`).join("");
     const msgs = [`<div class="ai-msg bot" dir="${dirOf(lang)}" lang="${lang}"><small>${esc(u.ai)}</small>${esc(u.greet)}</div>`].concat(A.msgs.map(msgHtml)).join("");
@@ -103,8 +121,8 @@
       <form class="ai-form" data-ai-form autocomplete="off"><input id="aiIn" type="text" enterkeyhint="send" placeholder="${esc(u.placeholder)}" aria-label="${esc(u.ask)}" value="${esc(A.draft)}"><button type="submit">${esc(u.send)}</button></form></div>`;
     const li = (arr) => `<ul>${arr.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
     const det = (title, arr, open) => (arr && arr.length ? `<details${open ? " open" : ""}><summary>${esc(title)}</summary>${li(arr)}</details>` : "");
-    const secs = det(u.sections.highlights, n.highlights, true) + n.sections.map((x) => det(x.title, x.items, false)).join("") + det(u.sections.scenarios, n.scenarios, true) + det(u.sections.cautions, n.cautions, false);
-    return wrap(`<div class="ai-card ai-chart">${ranges}${chartSvg(A.sym, r, lang)}${legend}</div>${metrics}${summary}${chat}${secs}`);
+    const secs = det(u.sections.highlights, n.highlights, true) + n.sections.map((x) => det(x.title, x.items, false)).join("") + det(u.ev.scen, n.scenarios, true) + det(u.sections.cautions, n.cautions, false);
+    return wrap(`${titleCard}<div class="ai-card ai-chart">${ranges}${chartSvg(A.sym, r, lang)}${legend}</div>${metrics}${summary}${events}${chat}${secs}`);
   };
 
   window.afterRenderAI = function () { const b = document.getElementById("aiMsgs"); if (b && A.msgs.length) b.scrollTop = b.scrollHeight; };

@@ -1,0 +1,303 @@
+{
+ "groups": [
+  {
+   "name": "Orta ölçekli · BIST",
+   "items": [
+    {
+     "symbol": "KRDMD.IS",
+     "name": "Kardemir",
+     "domain": "kardemir.com",
+     "q": "Kardemir KRDMD hisse",
+     "lang": "tr"
+    },
+    {
+     "symbol": "TTRAK.IS",
+     "name": "Türk Traktör",
+     "domain": "turktraktor.com.tr",
+     "q": "Türk Traktör TTRAK hisse",
+     "lang": "tr"
+    },
+    {
+     "symbol": "DOAS.IS",
+     "name": "Doğuş Otomotiv",
+     "domain": "dogusotomotiv.com.tr",
+     "q": "Doğuş Otomotiv DOAS hisse",
+     "lang": "tr"
+    },
+    {
+     "symbol": "MPARK.IS",
+     "name": "MLP Care",
+     "domain": "mlpcare.com",
+     "q": "MLP Sağlık MPARK hisse",
+     "lang": "tr"
+    },
+    {
+     "symbol": "SOKM.IS",
+     "name": "Şok Marketler",
+     "domain": "sokmarket.com.tr",
+     "q": "Şok Marketler SOKM hisse",
+     "lang": "tr"
+    },
+    {
+     "symbol": "CIMSA.IS",
+     "name": "Çimsa",
+     "domain": "cimsa.com.tr",
+     "q": "Çimsa CIMSA hisse",
+     "lang": "tr"
+    },
+    {
+     "symbol": "ALARK.IS",
+     "name": "Alarko Holding",
+     "domain": "alarko.com.tr",
+     "q": "Alarko Holding ALARK hisse",
+     "lang": "tr"
+    },
+    {
+     "symbol": "OTKAR.IS",
+     "name": "Otokar",
+     "domain": "otokar.com.tr",
+     "q": "Otokar OTKAR hisse",
+     "lang": "tr"
+    }
+   ]
+  },
+  {
+   "name": "Orta ölçekli · ABD",
+   "items": [
+    {
+     "symbol": "ROKU",
+     "name": "Roku",
+     "domain": "roku.com",
+     "q": "Roku stock",
+     "lang": "en"
+    },
+    {
+     "symbol": "PINS",
+     "name": "Pinterest",
+     "domain": "pinterest.com",
+     "q": "Pinterest stock",
+     "lang": "en"
+    },
+    {
+     "symbol": "ETSY",
+     "name": "Etsy",
+     "domain": "etsy.com",
+     "q": "Etsy stock",
+     "lang": "en"
+    },
+    {
+     "symbol": "DBX",
+     "name": "Dropbox",
+     "domain": "dropbox.com",
+     "q": "Dropbox stock",
+     "lang": "en"
+    },
+    {
+     "symbol": "TWLO",
+     "name": "Twilio",
+     "domain": "twilio.com",
+     "q": "Twilio stock",
+     "lang": "en"
+    },
+    {
+     "symbol": "DOCU",
+     "name": "DocuSign",
+     "domain": "docusign.com",
+     "q": "DocuSign stock",
+     "lang": "en"
+    },
+    {
+     "symbol": "CHWY",
+     "name": "Chewy",
+     "domain": "chewy.com",
+     "q": "Chewy stock",
+     "lang": "en"
+    },
+    {
+     "symbol": "U",
+     "name": "Unity Software",
+     "domain": "unity.com",
+     "q": "Unity Software stock",
+     "lang": "en"
+    }
+   ]
+  },
+  {
+   "name": "FOREX",
+   "items": [
+    {
+     "symbol": "EURUSD=X",
+     "name": "EUR/USD",
+     "q": "EUR/USD euro dollar forex",
+     "lang": "en",
+     "flag": "🇪🇺🇺🇸"
+    },
+    {
+     "symbol": "GBPUSD=X",
+     "name": "GBP/USD",
+     "q": "GBP/USD pound dollar forex",
+     "lang": "en",
+     "flag": "🇬🇧🇺🇸"
+    },
+    {
+     "symbol": "USDJPY=X",
+     "name": "USD/JPY",
+     "q": "USD/JPY dollar yen forex",
+     "lang": "en",
+     "flag": "🇺🇸🇯🇵"
+    },
+    {
+     "symbol": "USDCHF=X",
+     "name": "USD/CHF",
+     "q": "USD/CHF dollar franc forex",
+     "lang": "en",
+     "flag": "🇺🇸🇨🇭"
+    },
+    {
+     "symbol": "AUDUSD=X",
+     "name": "AUD/USD",
+     "q": "AUD/USD australian dollar forex",
+     "lang": "en",
+     "flag": "🇦🇺🇺🇸"
+    },
+    {
+     "symbol": "USDCAD=X",
+     "name": "USD/CAD",
+     "q": "USD/CAD dollar canadian forex",
+     "lang": "en",
+     "flag": "🇺🇸🇨🇦"
+    },
+    {
+     "symbol": "NZDUSD=X",
+     "name": "NZD/USD",
+     "q": "NZD/USD new zealand dollar forex",
+     "lang": "en",
+     "flag": "🇳🇿🇺🇸"
+    },
+    {
+     "symbol": "EURGBP=X",
+     "name": "EUR/GBP",
+     "q": "EUR/GBP euro pound forex",
+     "lang": "en",
+     "flag": "🇪🇺🇬🇧"
+    },
+    {
+     "symbol": "EURJPY=X",
+     "name": "EUR/JPY",
+     "q": "EUR/JPY euro yen forex",
+     "lang": "en",
+     "flag": "🇪🇺🇯🇵"
+    },
+    {
+     "symbol": "GBPTRY=X",
+     "name": "GBP/TRY",
+     "q": "sterlin TL kur GBP/TRY",
+     "lang": "tr",
+     "flag": "🇬🇧🇹🇷"
+    }
+   ]
+  }
+ ],
+ "main": {
+  "XU100.IS": {
+   "q": "Borsa İstanbul BIST 100",
+   "lang": "tr",
+   "glyph": "BIST"
+  },
+  "THYAO.IS": {
+   "domain": "turkishairlines.com",
+   "q": "Türk Hava Yolları THYAO hisse",
+   "lang": "tr"
+  },
+  "GARAN.IS": {
+   "domain": "garantibbva.com.tr",
+   "q": "Garanti BBVA GARAN hisse",
+   "lang": "tr"
+  },
+  "AKBNK.IS": {
+   "domain": "akbank.com",
+   "q": "Akbank AKBNK hisse",
+   "lang": "tr"
+  },
+  "ASELS.IS": {
+   "domain": "aselsan.com",
+   "q": "Aselsan ASELS hisse",
+   "lang": "tr"
+  },
+  "EREGL.IS": {
+   "domain": "erdemir.com.tr",
+   "q": "Ereğli Demir Çelik EREGL hisse",
+   "lang": "tr"
+  },
+  "USDTRY=X": {
+   "flag": "🇺🇸🇹🇷",
+   "q": "dolar TL kur",
+   "lang": "tr"
+  },
+  "EURTRY=X": {
+   "flag": "🇪🇺🇹🇷",
+   "q": "euro TL kur",
+   "lang": "tr"
+  },
+  "GC=F": {
+   "q": "altın ons fiyatı",
+   "lang": "tr",
+   "glyph": "Au"
+  },
+  "BZ=F": {
+   "q": "Brent petrol fiyatı",
+   "lang": "tr",
+   "glyph": "🛢️"
+  },
+  "DX-Y.NYB": {
+   "q": "dollar index DXY",
+   "lang": "en",
+   "glyph": "DXY"
+  },
+  "BTC-USD": {
+   "q": "bitcoin price",
+   "lang": "en",
+   "glyph": "₿"
+  },
+  "ETH-USD": {
+   "q": "ethereum price",
+   "lang": "en",
+   "glyph": "Ξ"
+  },
+  "SOL-USD": {
+   "q": "solana price",
+   "lang": "en",
+   "glyph": "◎"
+  },
+  "^GSPC": {
+   "q": "S&P 500 stocks",
+   "lang": "en",
+   "glyph": "S&P"
+  },
+  "^IXIC": {
+   "q": "Nasdaq composite",
+   "lang": "en",
+   "glyph": "NDQ"
+  },
+  "^VIX": {
+   "q": "VIX volatility index",
+   "lang": "en",
+   "glyph": "VIX"
+  },
+  "^TNX": {
+   "q": "10-year Treasury yield",
+   "lang": "en",
+   "glyph": "10Y"
+  },
+  "NVDA": {
+   "domain": "nvidia.com",
+   "q": "Nvidia stock",
+   "lang": "en"
+  },
+  "AAPL": {
+   "domain": "apple.com",
+   "q": "Apple stock",
+   "lang": "en"
+  }
+ }
+}

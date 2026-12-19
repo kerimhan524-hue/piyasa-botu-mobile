@@ -384,11 +384,67 @@ function analyze(series, opts = {}) {
   };
 }
 
+// ===== 05b-events.js
+// ---------------------------------------------------------------- teknik olaylar (son mumlarda gözlenen, yön tahmini içermeyen olaylar)
+const EVENT_ORDER = ["break_up", "break_down", "big_up", "big_down", "gap_up", "gap_down", "sma_cross_up", "sma_cross_down", "macd_up", "macd_down", "rsi_ob_in", "rsi_ob_out", "rsi_os_in", "rsi_os_out", "vol_spike"];
+
+function detectEvents(series, opts = {}) {
+  const s = sanitize(series), n = s.n, look = opts.lookback || 40, max = opts.max || 8;
+  if (n < 30) return [];
+  const { c, h, l, v, o } = s;
+  const s20 = smaArr(c, 20), s50 = smaArr(c, 50), rs = rsiArr(c, 14), mc = macdArr(c), at = atrArr(h, l, c, 14);
+  const out = [];
+  for (let i = Math.max(1, n - look); i < n; i++) {
+    const back = n - 1 - i, t = s.t[i];
+    const push = (type, extra) => out.push(Object.assign({ type, back, t }, extra));
+    const ok2 = (a) => a[i] != null && a[i - 1] != null;
+    if (ok2(s20) && ok2(s50)) {
+      if (s20[i - 1] <= s50[i - 1] && s20[i] > s50[i]) push("sma_cross_up");
+      else if (s20[i - 1] >= s50[i - 1] && s20[i] < s50[i]) push("sma_cross_down");
+    }
+    if (ok2(mc.macd) && ok2(mc.signal)) {
+      if (mc.macd[i - 1] <= mc.signal[i - 1] && mc.macd[i] > mc.signal[i]) push("macd_up");
+      else if (mc.macd[i - 1] >= mc.signal[i - 1] && mc.macd[i] < mc.signal[i]) push("macd_down");
+    }
+    if (ok2(rs)) {
+      if (rs[i - 1] <= 70 && rs[i] > 70) push("rsi_ob_in", { value: rs[i] });
+      else if (rs[i - 1] > 70 && rs[i] <= 70) push("rsi_ob_out", { value: rs[i] });
+      if (rs[i - 1] >= 30 && rs[i] < 30) push("rsi_os_in", { value: rs[i] });
+      else if (rs[i - 1] < 30 && rs[i] >= 30) push("rsi_os_out", { value: rs[i] });
+    }
+    if (i >= 20) {
+      let hh = -Infinity, ll = Infinity;
+      for (let j = i - 20; j < i; j++) { hh = Math.max(hh, h[j]); ll = Math.min(ll, l[j]); }
+      if (c[i] > hh && c[i - 1] <= hh) push("break_up", { level: hh });
+      else if (c[i] < ll && c[i - 1] >= ll) push("break_down", { level: ll });
+    }
+    const atrPct = at[i - 1] != null ? (at[i - 1] / c[i - 1]) * 100 : null;
+    const ret = ((c[i] - c[i - 1]) / c[i - 1]) * 100;
+    if (atrPct && Math.abs(ret) >= 2.5 * atrPct && Math.abs(ret) >= 1) push(ret > 0 ? "big_up" : "big_down", { value: ret, mult: Math.abs(ret) / atrPct });
+    if (s.hasOHLC && atrPct) {
+      const gap = ((o[i] - c[i - 1]) / c[i - 1]) * 100;
+      if (Math.abs(gap) >= Math.max(1, 1.5 * atrPct)) push(gap > 0 ? "gap_up" : "gap_down", { value: gap });
+    }
+    if (s.hasVolume && v[i] > 0 && i >= 20) {
+      let sum = 0, k = 0; for (let j = i - 20; j < i; j++) if (v[j] > 0) { sum += v[j]; k++; }
+      if (k >= 10 && v[i] >= 2.5 * (sum / k)) push("vol_spike", { mult: v[i] / (sum / k) });
+    }
+  }
+  out.sort((a, b) => a.back - b.back || EVENT_ORDER.indexOf(a.type) - EVENT_ORDER.indexOf(b.type));
+  return out.slice(0, max);
+}
+
+function narrateEvents(series, lang, opts) {
+  const L = LANGS.includes(lang) ? lang : "tr", C = CATALOG[L], f = F(L);
+  return detectEvents(series, opts).map((e) => ({ type: e.type, back: e.back, t: e.t || null, ago: C.ago(e.back), text: C.ev[e.type](e, f) }));
+}
+
 // ===== 06-i18n-tr.js
 // ---------------------------------------------------------------- Türkçe
 const TR = {
   lang: "tr", dir: "ltr", name: "Türkçe",
   ui: {
+    ev: { title: "Önemli olaylar", tech: "Grafikteki teknik olaylar", techNote: "Son 40 mumda göstergelerde gözlenen olaylar; yön tahmini değildir.", noTech: "Son 40 mumda dikkat çeken bir teknik olay yok.", news: "Son haberler", noNews: "Bu varlık için güncel haber bulunamadı.", newsNote: "Başlıklar kaynağın dilindedir; içerikleri doğrulanmamıştır ve bu uygulamanın görüşünü yansıtmaz.", scen: "Senaryolar (tahmin değildir)" },
     brand: "FININTCORE AI", tagline: "Grafik ve gösterge yorumcusu · yatırım tavsiyesi vermez",
     asset: "Varlık", range: { m1: "1A", m3: "3A", m6: "6A", y1: "1Y" }, ask: "FININTCORE AI'ye sor",
     placeholder: "Örn. RSI ne diyor? Destek ve direnç nerede?", send: "Gönder", you: "Sen", ai: "FININTCORE",
@@ -405,6 +461,23 @@ const TR = {
   confNote: "Uyum düzeyi, göstergelerin birbirini teyit etme derecesidir; sonucun gerçekleşme olasılığı anlamına gelmez.",
   headline: (r, f, p) => `${r.name}: grafikte ${p.trend} görülüyor; ${p.align}.`,
   ago: (b) => (b === 0 ? "son mumda" : `${b} mum önce`),
+  ev: {
+    sma_cross_up: () => "SMA20, SMA50'yi yukarı yönlü kesti.",
+    sma_cross_down: () => "SMA20, SMA50'yi aşağı yönlü kesti.",
+    macd_up: () => "MACD, sinyal çizgisini yukarı yönlü kesti.",
+    macd_down: () => "MACD, sinyal çizgisini aşağı yönlü kesti.",
+    rsi_ob_in: (e, f) => `RSI(14) 70'in üzerine çıktı (aşırı alım bölgesi), değer ${f.n(e.value, 1)}.`,
+    rsi_ob_out: () => "RSI(14) 70'in altına geri döndü.",
+    rsi_os_in: (e, f) => `RSI(14) 30'un altına indi (aşırı satım bölgesi), değer ${f.n(e.value, 1)}.`,
+    rsi_os_out: () => "RSI(14) 30'un üzerine geri çıktı.",
+    break_up: (e, f) => `Fiyat son 20 mumun en yüksek seviyesinin (${f.price(e.level)}) üzerinde kapandı.`,
+    break_down: (e, f) => `Fiyat son 20 mumun en düşük seviyesinin (${f.price(e.level)}) altında kapandı.`,
+    big_up: (e, f) => `Sert yükseliş mumu: ${f.spct(e.value, 1)}% (olağan oynaklığın yaklaşık ${f.n(e.mult, 1)} katı).`,
+    big_down: (e, f) => `Sert düşüş mumu: ${f.spct(e.value, 1)}% (olağan oynaklığın yaklaşık ${f.n(e.mult, 1)} katı).`,
+    vol_spike: (e, f) => `Hacim, son 20 mumluk ortalamanın ${f.n(e.mult, 1)} katına çıktı.`,
+    gap_up: (e, f) => `Yukarı yönlü boşlukla açıldı (${f.spct(e.value, 1)}%).`,
+    gap_down: (e, f) => `Aşağı yönlü boşlukla açıldı (${f.spct(e.value, 1)}%).`,
+  },
   trend: {
     vsMa: (r, f) => { const v = r.trend.vs; return `Fiyat SMA20'nin (${f.price(v.sma20)}) ${v.above20 ? "üzerinde" : "altında"}${v.sma50 != null ? `, SMA50'nin (${f.price(v.sma50)}) ${v.above50 ? "üzerinde" : "altında"}` : ""}.`; },
     slope: (r) => `SMA20 son 5 mumda ${r.trend.slope20 > 0 ? "yukarı" : "aşağı"} eğimli.`,
@@ -492,6 +565,7 @@ const TR = {
 const EN = {
   lang: "en", dir: "ltr", name: "English",
   ui: {
+    ev: { title: "Key events", tech: "Technical events on the chart", techNote: "Events observed in the indicators over the last 40 bars; not a forecast of direction.", noTech: "No notable technical event in the last 40 bars.", news: "Latest news", noNews: "No recent news found for this asset.", newsNote: "Headlines are in the source's language; they are unverified and do not reflect this app's view.", scen: "Scenarios (not forecasts)" },
     brand: "FININTCORE AI", tagline: "Chart & indicator interpreter · does not give investment advice",
     asset: "Asset", range: { m1: "1M", m3: "3M", m6: "6M", y1: "1Y" }, ask: "Ask FININTCORE AI",
     placeholder: "e.g. What does RSI say? Where are support and resistance?", send: "Send", you: "You", ai: "FININTCORE",
@@ -508,6 +582,23 @@ const EN = {
   confNote: "Agreement describes how well the indicators confirm each other; it is not the probability that an outcome will occur.",
   headline: (r, f, p) => `${r.name}: the chart shows ${p.trend}; ${p.align}.`,
   ago: (b) => (b === 0 ? "on the latest bar" : `${b} bar${b === 1 ? "" : "s"} ago`),
+  ev: {
+    sma_cross_up: () => "SMA20 crossed above SMA50.",
+    sma_cross_down: () => "SMA20 crossed below SMA50.",
+    macd_up: () => "MACD crossed above its signal line.",
+    macd_down: () => "MACD crossed below its signal line.",
+    rsi_ob_in: (e, f) => `RSI(14) moved above 70 (overbought zone), now ${f.n(e.value, 1)}.`,
+    rsi_ob_out: () => "RSI(14) moved back below 70.",
+    rsi_os_in: (e, f) => `RSI(14) fell below 30 (oversold zone), now ${f.n(e.value, 1)}.`,
+    rsi_os_out: () => "RSI(14) moved back above 30.",
+    break_up: (e, f) => `Price closed above the highest level of the last 20 bars (${f.price(e.level)}).`,
+    break_down: (e, f) => `Price closed below the lowest level of the last 20 bars (${f.price(e.level)}).`,
+    big_up: (e, f) => `Sharp up bar: ${f.spct(e.value, 1)}% (about ${f.n(e.mult, 1)} times the usual volatility).`,
+    big_down: (e, f) => `Sharp down bar: ${f.spct(e.value, 1)}% (about ${f.n(e.mult, 1)} times the usual volatility).`,
+    vol_spike: (e, f) => `Volume rose to ${f.n(e.mult, 1)} times its 20-bar average.`,
+    gap_up: (e, f) => `Opened with a gap up (${f.spct(e.value, 1)}%).`,
+    gap_down: (e, f) => `Opened with a gap down (${f.spct(e.value, 1)}%).`,
+  },
   trend: {
     vsMa: (r, f) => { const v = r.trend.vs; return `Price is ${v.above20 ? "above" : "below"} the SMA20 (${f.price(v.sma20)})${v.sma50 != null ? ` and ${v.above50 ? "above" : "below"} the SMA50 (${f.price(v.sma50)})` : ""}.`; },
     slope: (r) => `The SMA20 has been sloping ${r.trend.slope20 > 0 ? "upward" : "downward"} over the last 5 bars.`,
@@ -596,6 +687,7 @@ const arBars = (n) => arCount(n, "شمعة واحدة", "شمعتين", "شمو�
 const AR = {
   lang: "ar", dir: "rtl", name: "العربية",
   ui: {
+    ev: { title: "أبرز الأحداث", tech: "أحداث فنية على الرسم البياني", techNote: "أحداث لوحظت في المؤشرات خلال آخر 40 شمعة؛ وليست توقعاً للاتجاه.", noTech: "لا يوجد حدث فني لافت في آخر 40 شمعة.", news: "آخر الأخبار", noNews: "لا توجد أخبار حديثة لهذا الأصل.", newsNote: "العناوين بلغة المصدر؛ لم يتم التحقق منها ولا تعبّر عن رأي هذا التطبيق.", scen: "سيناريوهات (وليست توقعات)" },
     brand: "FININTCORE AI", tagline: "قارئ الرسوم البيانية والمؤشرات · لا يقدّم نصائح استثمارية",
     asset: "الأصل", range: { m1: "شهر", m3: "3 أشهر", m6: "6 أشهر", y1: "سنة" }, ask: "اسأل FININTCORE AI",
     placeholder: "مثال: ماذا يقول مؤشر RSI؟ أين الدعم والمقاومة؟", send: "إرسال", you: "أنت", ai: "FININTCORE",
@@ -612,6 +704,23 @@ const AR = {
   confNote: "التوافق يصف مدى تأكيد المؤشرات لبعضها، وليس احتمال حدوث نتيجة معينة.",
   headline: (r, f, p) => `${r.name}: يُظهر الرسم البياني ${p.trend}، و${p.align}.`,
   ago: (b) => (b === 0 ? "في آخر شمعة" : `قبل ${arBars(b)}`),
+  ev: {
+    sma_cross_up: () => "تقاطع SMA20 مع SMA50 صعوداً.",
+    sma_cross_down: () => "تقاطع SMA20 مع SMA50 هبوطاً.",
+    macd_up: () => "تقاطع MACD مع خط الإشارة صعوداً.",
+    macd_down: () => "تقاطع MACD مع خط الإشارة هبوطاً.",
+    rsi_ob_in: (e, f) => `ارتفع RSI(14) فوق 70 (منطقة تشبّع شرائي)، والقيمة ${f.n(e.value, 1)}.`,
+    rsi_ob_out: () => "عاد RSI(14) إلى ما دون 70.",
+    rsi_os_in: (e, f) => `انخفض RSI(14) دون 30 (منطقة تشبّع بيعي)، والقيمة ${f.n(e.value, 1)}.`,
+    rsi_os_out: () => "عاد RSI(14) إلى ما فوق 30.",
+    break_up: (e, f) => `أُغلق السعر فوق أعلى مستوى لآخر 20 شمعة (${f.price(e.level)}).`,
+    break_down: (e, f) => `أُغلق السعر دون أدنى مستوى لآخر 20 شمعة (${f.price(e.level)}).`,
+    big_up: (e, f) => `شمعة صعود حادّة: ${f.spct(e.value, 1)}% (نحو ${f.n(e.mult, 1)} ضعف التقلب المعتاد).`,
+    big_down: (e, f) => `شمعة هبوط حادّة: ${f.spct(e.value, 1)}% (نحو ${f.n(e.mult, 1)} ضعف التقلب المعتاد).`,
+    vol_spike: (e, f) => `ارتفع حجم التداول إلى ${f.n(e.mult, 1)} ضعف متوسط آخر 20 شمعة.`,
+    gap_up: (e, f) => `افتُتح بفجوة صاعدة (${f.spct(e.value, 1)}%).`,
+    gap_down: (e, f) => `افتُتح بفجوة هابطة (${f.spct(e.value, 1)}%).`,
+  },
   trend: {
     vsMa: (r, f) => { const v = r.trend.vs; return `السعر ${v.above20 ? "أعلى" : "أدنى"} من المتوسط المتحرك SMA20 (${f.price(v.sma20)})${v.sma50 != null ? `، و${v.above50 ? "أعلى" : "أدنى"} من SMA50 (${f.price(v.sma50)})` : ""}.`; },
     slope: (r) => `ميل SMA20 ${r.trend.slope20 > 0 ? "صاعد" : "هابط"} خلال آخر 5 شموع.`,
@@ -1024,7 +1133,7 @@ async function askAsync(question, ctx = {}) {
 
 const API = {
   version: VERSION, languages: LANGS.slice(),
-  analyze, narrate, explain, ask, askAsync, detectLang, matchAsset, classifyRequest, lint,
+  analyze, narrate, explain, events: narrateEvents, detectEvents, ask, askAsync, detectLang, matchAsset, classifyRequest, lint,
   strings: (lang) => { const C = CATALOG[LANGS.includes(lang) ? lang : "tr"]; return { lang: C.lang, dir: C.dir, name: C.name, ...C.ui, greet: C.chat.greet, disclaimer: C.disclaimer }; },
   systemPrompt: (lang) => SYSTEM_PROMPTS[LANGS.includes(lang) ? lang : "en"],
   setNarrator: (fn) => { narrator = typeof fn === "function" ? fn : null; },

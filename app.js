@@ -306,7 +306,7 @@ function buildPrompt(market, news) {
 }
 
 // ------------------------------------------------------------------ veri çekme
-const S = { tab: load("piyasa_tab", "piyasa"), market: null, news: null, analysis: null, newsFilter: "hepsi", marketAt: 0, newsAt: 0, stale: false, busy: false, custom: load("piyasa_ozel", []), series: load("finint_series", {}) };
+const S = { tab: load("piyasa_tab", "piyasa"), market: null, news: null, analysis: null, newsFilter: "hepsi", marketAt: 0, newsAt: 0, stale: false, busy: false, custom: load("piyasa_ozel", []), series: load("finint_series", {}), disc: load("finint_disc", null), discBusy: false, discErr: "", evren: load("finint_evren", null), icons: load("finint_icons", true) };
 
 function allSymbols() {
   const groups = GROUPS.map(([name, items]) => ({ name, items: items.map(([symbol, nm, key]) => ({ symbol, name: nm, key })) }));
@@ -479,6 +479,7 @@ async function loadAll() {
   }
   S.busy = false; $("#refresh").classList.remove("spin");
   render();
+  if (S.tab === "kesfet" || S.tab === "ai") ensureDisc();
 }
 
 // ------------------------------------------------------------------ arayüz
@@ -489,14 +490,78 @@ function spark(vals, up) {
   return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline fill="none" stroke="${up ? "#2ecc71" : "#ff5c5c"}" stroke-width="1.6" points="${pts}"/></svg>`;
 }
 
-function viewMarket() {
-  if (!S.market) return S.failed && S.failed.market ? `<div class="empty">Veriler alınamadı. Hazır veri dosyası okunamadı ve yedek servislere de ulaşılamadı. Birkaç dakika sonra sağ üstteki yenile düğmesine bas. Nedeni görmek için Ayarlar → Veri kaynağı bölümüne bak.</div>` : `<div class="empty">Piyasa verisi bekleniyor…</div>`;
-  return S.market.groups.map((g) => `<h2>${esc(g.name)}</h2>` + g.items.map((it) => it.error
+// ---- simgeler: şirketlerde site simgesi (Google favicon servisi), olmazsa/kapalıysa baş harf; FOREX'te bayrak
+function evMap() {
+  const m = {};
+  if (S.evren) { Object.entries(S.evren.main || {}).forEach(([k, v]) => { m[k] = v; }); (S.evren.groups || []).forEach((g) => g.items.forEach((it) => { m[it.symbol] = it; })); }
+  return m;
+}
+function initials(name) {
+  const w = String(name || "?").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).filter(Boolean);
+  return (w.length >= 2 ? w[0][0] + w[1][0] : (w[0] || "?").slice(0, 2)).toLocaleUpperCase("tr");
+}
+function iconHtml(symbol, name) {
+  const e = evMap()[symbol] || {};
+  const txt = e.flag || e.glyph || initials(name);
+  const small = e.flag ? " flag" : txt.length > 2 ? " sm" : "";
+  const img = S.icons && e.domain && /^[a-z0-9.-]+$/i.test(e.domain)
+    ? `<img src="https://www.google.com/s2/favicons?domain=${esc(e.domain)}&sz=64" alt="" loading="lazy" referrerpolicy="no-referrer" onload="if(this.naturalWidth<32)this.remove()" onerror="this.remove()">` : "";
+  return `<span class="ico${small}" aria-hidden="true">${esc(txt)}${img}</span>`;
+}
+async function loadEvren() {
+  try {
+    const r = await fetch("evren.json", { cache: "no-cache" }); if (!r.ok) return;
+    const j = await r.json(); if (!j || !j.groups) return;
+    S.evren = j; store("finint_evren", j); render();
+  } catch (e) { /* çevrimdışı: kayıtlı liste kullanılır */ }
+}
+
+function rowHtml(it) {
+  return it.error
     ? `<div class="row"><div class="l"><div class="nm">${esc(it.name)}</div><div class="sub">${esc(it.error)}</div></div></div>`
-    : `<div class="row tap" data-sym="${esc(it.symbol)}" role="button" tabindex="0"><div class="l"><div class="nm">${esc(it.name)}</div>
+    : `<div class="row tap" data-sym="${esc(it.symbol)}" role="button" tabindex="0">${iconHtml(it.symbol, it.name)}<div class="l"><div class="nm">${esc(it.name)}</div>
         <div class="sub">hafta ${pc(it.week)} · ay ${pc(it.month)}${it.rsi != null ? " · RSI " + Math.round(it.rsi) : ""}</div></div>
         ${spark(it.spark, (it.month || 0) >= 0)}
-        <div class="r"><div class="pr">${nf(it.price, pdec(it.price))}</div><div class="chg">${pc(it.day)}</div></div></div>`).join("")).join("");
+        <div class="r"><div class="pr">${nf(it.price, pdec(it.price))}</div><div class="chg">${pc(it.day)}</div></div></div>`;
+}
+
+function viewMarket() {
+  if (!S.market) return S.failed && S.failed.market ? `<div class="empty">Veriler alınamadı. Hazır veri dosyası okunamadı ve yedek servislere de ulaşılamadı. Birkaç dakika sonra sağ üstteki yenile düğmesine bas.</div>` : `<div class="empty">Piyasa verisi bekleniyor…</div>`;
+  return `<div class="sub" style="margin-bottom:6px">Bir satıra dokun: grafik, önemli olaylar ve senaryolar açılır.</div>` + S.market.groups.map((g) => `<h2>${esc(g.name)}</h2>` + g.items.map(rowHtml).join("")).join("");
+}
+
+// ---- Keşfet: orta ölçekli şirketler ve FOREX (hazır veri dosyası kesfet.json, yalnızca bu sekme açılınca yüklenir)
+function discoverUrl() {
+  const u = snapshotUrl();
+  return u && /veri\.json$/.test(u) ? u.replace(/veri\.json$/, "kesfet.json") : null;
+}
+async function loadDisc() {
+  if (S.discBusy) return;
+  const u = discoverUrl(); if (!u) { S.discErr = "adres belirlenemedi"; return; }
+  S.discBusy = true; S.discErr = ""; if (S.tab === "kesfet" || S.tab === "ai") render();
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 25000);
+  try {
+    const r = await fetch(u + "?t=" + Math.floor(Date.now() / 60000), { signal: ctl.signal, cache: "no-store" });
+    if (!r.ok) throw new Error(r.status === 404 ? "veri dosyası henüz oluşmamış (GitHub'da Actions → Veri Topla bir kez çalışmalı)" : "HTTP " + r.status);
+    const j = await r.json(); if (!j || !j.quotes || !j.at) throw new Error("veri dosyası bozuk");
+    const evr = S.evren || {}, series = {};
+    const groups = (evr.groups || []).map((g) => ({ name: g.name, items: g.items.map((i) => {
+      const raw = j.quotes[i.symbol]; const x = raw ? extractSeries(raw) : null; if (x) series[i.symbol] = x;
+      return parseQuote(i.symbol, i.name, "KESFET", raw);
+    }) }));
+    if (!groups.some((g) => g.items.some((i) => !i.error))) throw new Error("veri dosyasında fiyat yok");
+    S.disc = { at: j.at, groups, news: j.news || {} }; S.discAt = Date.now();
+    S.series = { ...S.series, ...series }; store("finint_series", S.series); store("finint_disc", S.disc);
+  } catch (e) { S.discErr = e && e.name === "AbortError" ? "zaman aşımı" : (e && e.message) || "yüklenemedi"; }
+  clearTimeout(tm); S.discBusy = false; render();
+}
+function ensureDisc() { if (!S.discBusy && (!S.disc || !S.discAt || Date.now() - S.discAt > 10 * 60000)) loadDisc(); }
+
+function viewDiscover() {
+  if (!S.disc) return S.discBusy || !S.discErr ? `<div class="empty">Yükleniyor…</div>` : `<div class="empty">Veri alınamadı: ${esc(S.discErr)}.<br><button class="btn ghost" id="discRetry" style="margin-top:10px">Tekrar dene</button></div>`;
+  const age = Math.max(0, Math.round((Date.now() - S.disc.at) / 60000));
+  return `<div class="sub" style="margin-bottom:6px">Orta ölçekli şirketler yaklaşık olarak seçilmiştir; piyasa değerleri zamanla değişir. Veri ${age} dk önce toplandı. Bir satıra dokun: grafik, önemli olaylar ve senaryolar açılır.${S.discErr ? ` <span class="warn">Yenilenemedi: ${esc(S.discErr)}</span>` : ""}</div>`
+    + S.disc.groups.map((g) => `<h2>${esc(g.name)}</h2>` + g.items.map(rowHtml).join("")).join("");
 }
 
 function viewNews() {
@@ -540,7 +605,8 @@ let installEvt = null;
 function viewSettings() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-  return `<h2>Uygulamayı yükle</h2><div class="card">
+  return `<h2>Simgeler</h2><div class="card"><button class="btn ghost" id="icoTog" style="width:100%">Şirket simgeleri: ${S.icons ? "açık" : "kapalı"}</button><div class="sub" style="margin-top:6px">Açıkken şirket simgeleri Google'ın favicon servisinden yüklenir (hangi şirketlere baktığın Google'a görünür). Kapalıyken yalnızca baş harfler gösterilir.</div></div>
+    <h2>Uygulamayı yükle</h2><div class="card">
       ${standalone ? `<div class="sub">Uygulama zaten ana ekranda açık. 👍</div>`
         : installEvt ? `<button class="btn" id="install">Ana ekrana ekle</button>`
         : ios ? `<div class="sub">iPhone: Safari'de alttaki <b>Paylaş</b> düğmesine bas, <b>Ana Ekrana Ekle</b>'yi seç.</div>`
@@ -563,7 +629,7 @@ function viewSettings() {
 function render() {
   const view = $("#view");
   const y = window.scrollY;
-  view.innerHTML = S.tab === "piyasa" ? viewMarket() : S.tab === "haber" ? viewNews() : S.tab === "analiz" ? viewAnalysis() : S.tab === "ai" ? (window.viewAI ? window.viewAI() : "") : viewSettings();
+  view.innerHTML = S.tab === "piyasa" ? viewMarket() : S.tab === "haber" ? viewNews() : S.tab === "analiz" ? viewAnalysis() : S.tab === "kesfet" ? viewDiscover() : S.tab === "ai" ? (window.viewAI ? window.viewAI() : "") : viewSettings();
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === S.tab));
   let upd = S.marketAt ? "Piyasa " + clockFmt.format(new Date(S.marketAt)) : (S.failed && S.failed.market ? "veri alınamadı" : "yükleniyor…");
   if (S.newsAt) upd += " · Haber " + clockFmt.format(new Date(S.newsAt));
@@ -575,7 +641,9 @@ function render() {
 // ------------------------------------------------------------------ olaylar
 document.addEventListener("click", async (e) => {
   const t = e.target.closest("button"); if (!t) return;
-  if (t.dataset.tab) { S.tab = t.dataset.tab; store("piyasa_tab", S.tab); window.scrollTo(0, 0); render(); }
+  if (t.dataset.tab) { S.tab = t.dataset.tab; store("piyasa_tab", S.tab); window.scrollTo(0, 0); render(); if (S.tab === "kesfet" || S.tab === "ai") ensureDisc(); }
+  else if (t.id === "discRetry") { S.discAt = 0; loadDisc(); }
+  else if (t.id === "icoTog") { S.icons = !S.icons; store("finint_icons", S.icons); render(); }
   else if (t.dataset.filter) { S.newsFilter = t.dataset.filter; render(); }
   else if (t.id === "refresh") loadAll();
   else if (t.id === "install" && installEvt) { installEvt.prompt(); installEvt = null; render(); }
@@ -613,6 +681,6 @@ if (typeof document !== "undefined" && document.getElementById("view")) {
     S.market = snap.market; S.news = snap.news; S.marketAt = snap.marketAt; S.newsAt = snap.newsAt; S.stale = true;
     try { S.analysis = buildAnalysis(S.market, S.news); } catch (e) { /* eski kayıt bozuksa yoksay */ }
   }
-  render(); loadAll();
+  render(); loadAll(); loadEvren();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }

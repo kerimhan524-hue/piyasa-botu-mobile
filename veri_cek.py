@@ -8,6 +8,8 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 
@@ -98,7 +100,87 @@ def feed(q, lang):
     return t if t and "<item>" in t else ""
 
 
-def main(out_path):
+def asset_news(q, lang):
+    """Bir varlık için son haber başlıkları (en fazla 6). Alınamazsa None, haber yoksa []."""
+    t = feed(q, lang)
+    if not t:
+        return None
+    items, seen = [], set()
+    try:
+        root = ET.fromstring(t)
+        for it in root.iter("item"):
+            title = (it.findtext("title") or "").strip()
+            src = (it.findtext("source") or "").strip()
+            if src and title.endswith(" - " + src):
+                title = title[: -len(src) - 3].strip()
+            link = (it.findtext("link") or "").strip()
+            key = title.lower()[:80]
+            if not title or not link.startswith("http") or key in seen:
+                continue
+            seen.add(key)
+            try:
+                ts = int(parsedate_to_datetime(it.findtext("pubDate")).timestamp() * 1000)
+            except Exception:  # noqa: BLE001
+                ts = 0
+            items.append({"title": title[:170], "link": link, "source": src[:40], "t": ts})
+            if len(items) >= 6:
+                break
+    except Exception as e:  # noqa: BLE001
+        print(f"   haber ayrıştırılamadı ({type(e).__name__})", flush=True)
+        return None
+    return items
+
+
+def load_evren():
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "evren.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def discover(out_dir, prev_path=None):
+    """Keşfet sekmesi: orta ölçekli şirketler ve FOREX fiyatları + tüm varlıklar için haber başlıkları -> kesfet.json.
+    Bir sembol/haber alınamazsa önceki dosyadaki değeri korur (dal her seferinde sıfırlandığı için)."""
+    try:
+        evren = load_evren()
+    except Exception as e:  # noqa: BLE001
+        print("evren.json okunamadı:", e, flush=True)
+        return
+    prev = {}
+    if prev_path and os.path.exists(prev_path):
+        try:
+            with open(prev_path, encoding="utf-8") as f:
+                prev = json.load(f)
+        except Exception:  # noqa: BLE001
+            prev = {}
+    pq, pn = prev.get("quotes") or {}, prev.get("news") or {}
+    quotes, news, okq, okn = {}, {}, 0, 0
+    qlist = [(it["symbol"], it.get("q"), it.get("lang", "tr")) for g in evren["groups"] for it in g["items"]]
+    qlist += [(sym, v.get("q"), v.get("lang", "tr")) for sym, v in evren.get("main", {}).items()]
+    for g in evren["groups"]:
+        for it in g["items"]:
+            q = quote(it["symbol"])
+            okq += 1 if q else 0
+            quotes[it["symbol"]] = q or pq.get(it["symbol"])
+            print(("OK   " if q else "HATA ") + it["symbol"], flush=True)
+            time.sleep(0.4)
+    for sym, qy, lang in qlist:
+        if not qy:
+            continue
+        items = asset_news(qy, lang)
+        okn += 1 if items is not None else 0
+        news[sym] = items if items is not None else pn.get(sym, [])
+        time.sleep(0.4)
+    print(f"Keşfet fiyat: {okq}/{len(quotes)}, haber: {okn}/{len(news)}", flush=True)
+    if not any(quotes.values()):
+        print("Keşfet: hiç veri yok, kesfet.json yazılmadı.", flush=True)
+        return
+    path = os.path.join(out_dir, "kesfet.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({"at": int(time.time() * 1000), "quotes": quotes, "news": news}, f, ensure_ascii=False, separators=(",", ":"))
+    print("Yazıldı:", path, os.path.getsize(path), "bayt", flush=True)
+
+
+def main(out_path, prev_path=None):
     quotes, ok = {}, 0
     for s in SYMBOLS:
         q = quote(s)
@@ -120,8 +202,12 @@ def main(out_path):
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump({"at": int(time.time() * 1000), "quotes": quotes, "feeds": feeds}, f, ensure_ascii=False, separators=(",", ":"))
     print("Yazıldı:", out_path, os.path.getsize(out_path), "bayt", flush=True)
+    try:
+        discover(os.path.dirname(os.path.abspath(out_path)), prev_path)
+    except Exception as e:  # noqa: BLE001  (keşfet verisi ana veriyi asla bozmasın)
+        print("Keşfet adımı atlandı:", type(e).__name__, e, flush=True)
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "veri_cikti/veri.json"))
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "veri_cikti/veri.json", sys.argv[2] if len(sys.argv) > 2 else None))
