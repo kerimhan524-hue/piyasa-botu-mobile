@@ -4,6 +4,7 @@ Yahoo Finance fiyatlarını ve Google News başlıklarını çekip tek bir veri.
 Telefondaki uygulama bu dosyayı okur (aracı servise gerek kalmaz). Yalnızca standart kütüphane kullanır."""
 import json
 import os
+import re
 import sys
 import time
 import urllib.parse
@@ -93,16 +94,27 @@ def quote(sym):
     return None
 
 
-def feed(q, lang):
+def feed(q, lang, when="2d"):
     loc = {"hl": "tr", "gl": "TR", "ceid": "TR:tr"} if lang == "tr" else {"hl": "en-US", "gl": "US", "ceid": "US:en"}
-    url = "https://news.google.com/rss/search?" + urllib.parse.urlencode({"q": q + " when:2d", **loc})
+    url = "https://news.google.com/rss/search?" + urllib.parse.urlencode({"q": q + " when:" + when, **loc})
     t = http_get(url)
     return t if t and "<item>" in t else ""
 
 
-def asset_news(q, lang):
+def relevant(title, words):
+    """Başlık, varlığın adını/kodunu içeriyor mu? (genel piyasa haberlerinin yanlış varlığa düşmesini engeller)"""
+    if not words:
+        return True
+    for w in words:
+        pat = r"(?<!\w)" + re.escape(w) + (r"" if len(w) >= 5 else r"(?!\w)")
+        if re.search(pat, title, re.I | re.U):
+            return True
+    return False
+
+
+def asset_news(q, lang, words=None):
     """Bir varlık için son haber başlıkları (en fazla 6). Alınamazsa None, haber yoksa []."""
-    t = feed(q, lang)
+    t = feed(q, lang, "14d")
     if not t:
         return None
     items, seen = [], set()
@@ -115,7 +127,7 @@ def asset_news(q, lang):
                 title = title[: -len(src) - 3].strip()
             link = (it.findtext("link") or "").strip()
             key = title.lower()[:80]
-            if not title or not link.startswith("http") or key in seen:
+            if not title or not link.startswith("http") or key in seen or not relevant(title, words):
                 continue
             seen.add(key)
             try:
@@ -154,19 +166,22 @@ def discover(out_dir, prev_path=None):
             prev = {}
     pq, pn = prev.get("quotes") or {}, prev.get("news") or {}
     quotes, news, okq, okn = {}, {}, 0, 0
-    qlist = [(it["symbol"], it.get("q"), it.get("lang", "tr")) for g in evren["groups"] for it in g["items"]]
-    qlist += [(sym, v.get("q"), v.get("lang", "tr")) for sym, v in evren.get("main", {}).items()]
+    qlist = [(it["symbol"], it.get("q"), it.get("lang", "tr"), it.get("m")) for g in evren["groups"] for it in g["items"]]
+    qlist += [(sym, v.get("q"), v.get("lang", "tr"), v.get("m")) for sym, v in evren.get("main", {}).items()]
     for g in evren["groups"]:
         for it in g["items"]:
             q = quote(it["symbol"])
+            if q and len(q["chart"]["result"][0]["indicators"]["quote"][0]["close"]) < 20:
+                print("   çok az mum, atlandı:", it["symbol"], flush=True)
+                q = None
             okq += 1 if q else 0
             quotes[it["symbol"]] = q or pq.get(it["symbol"])
             print(("OK   " if q else "HATA ") + it["symbol"], flush=True)
             time.sleep(0.4)
-    for sym, qy, lang in qlist:
+    for sym, qy, lang, words in qlist:
         if not qy:
             continue
-        items = asset_news(qy, lang)
+        items = asset_news(qy, lang, words)
         okn += 1 if items is not None else 0
         news[sym] = items if items is not None else pn.get(sym, [])
         time.sleep(0.4)

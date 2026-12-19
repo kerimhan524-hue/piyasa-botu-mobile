@@ -7,57 +7,90 @@
      "symbol": "KRDMD.IS",
      "name": "Kardemir",
      "domain": "kardemir.com",
-     "q": "Kardemir KRDMD hisse",
-     "lang": "tr"
+     "q": "Kardemir OR KRDMD",
+     "lang": "tr",
+     "m": [
+      "Kardemir",
+      "KRDMD"
+     ]
     },
     {
      "symbol": "TTRAK.IS",
      "name": "Türk Traktör",
      "domain": "turktraktor.com.tr",
-     "q": "Türk Traktör TTRAK hisse",
-     "lang": "tr"
+     "q": "\"Türk Traktör\" OR TTRAK",
+     "lang": "tr",
+     "m": [
+      "Türk Traktör",
+      "TTRAK"
+     ]
     },
     {
      "symbol": "DOAS.IS",
      "name": "Doğuş Otomotiv",
      "domain": "dogusotomotiv.com.tr",
-     "q": "Doğuş Otomotiv DOAS hisse",
-     "lang": "tr"
+     "q": "\"Doğuş Otomotiv\" OR DOAS",
+     "lang": "tr",
+     "m": [
+      "Doğuş Otomotiv",
+      "DOAS"
+     ]
     },
     {
      "symbol": "MPARK.IS",
      "name": "MLP Care",
      "domain": "mlpcare.com",
-     "q": "MLP Sağlık MPARK hisse",
-     "lang": "tr"
+     "q": "\"MLP Care\" OR \"MLP Sağlık\" OR MPARK",
+     "lang": "tr",
+     "m": [
+      "MLP Care",
+      "MLP Sağlık",
+      "MPARK"
+     ]
     },
     {
      "symbol": "SOKM.IS",
      "name": "Şok Marketler",
      "domain": "sokmarket.com.tr",
-     "q": "Şok Marketler SOKM hisse",
-     "lang": "tr"
+     "q": "\"Şok Marketler\" OR SOKM",
+     "lang": "tr",
+     "m": [
+      "Şok Market",
+      "SOKM"
+     ]
     },
     {
      "symbol": "CIMSA.IS",
      "name": "Çimsa",
      "domain": "cimsa.com.tr",
-     "q": "Çimsa CIMSA hisse",
-     "lang": "tr"
+     "q": "Çimsa OR CIMSA",
+     "lang": "tr",
+     "m": [
+      "Çimsa",
+      "CIMSA"
+     ]
     },
     {
      "symbol": "ALARK.IS",
      "name": "Alarko Holding",
      "domain": "alarko.com.tr",
-     "q": "Alarko Holding ALARK hisse",
-     "lang": "tr"
+     "q": "\"Alarko Holding\" OR ALARK",
+     "lang": "tr",
+     "m": [
+      "Alarko",
+      "ALARK"
+     ]
     },
     {
      "symbol": "OTKAR.IS",
      "name": "Otokar",
      "domain": "otokar.com.tr",
-     "q": "Otokar OTKAR hisse",
-     "lang": "tr"
+     "q": "Otokar OR OTKAR",
+     "lang": "tr",
+     "m": [
+      "Otokar",
+      "OTKAR"
+     ]
     }
    ]
   },
@@ -65,60 +98,92 @@
    "name": "Orta ölçekli · ABD",
    "items": [
     {
-     "symbol": "ROKU",
-     "name": "Roku",
-     "domain": "roku.com",
-     "q": "Roku stock",
-     "lang": "en"
+     "symbol": "ZM",
+     "name": "Zoom",
+     "domain": "zoom.us",
+     "lang": "en",
+     "q": "\"Zoom Communications\" OR \"Zoom Video\" (stock OR shares OR earnings) -options",
+     "m": [
+      "Zoom Communications",
+      "Zoom Video"
+     ]
     },
     {
      "symbol": "PINS",
      "name": "Pinterest",
      "domain": "pinterest.com",
-     "q": "Pinterest stock",
-     "lang": "en"
+     "q": "\"Pinterest\" (stock OR shares OR earnings) -options",
+     "lang": "en",
+     "m": [
+      "Pinterest",
+      "PINS"
+     ]
     },
     {
      "symbol": "ETSY",
      "name": "Etsy",
      "domain": "etsy.com",
-     "q": "Etsy stock",
-     "lang": "en"
+     "q": "\"Etsy\" (stock OR shares OR earnings) -options",
+     "lang": "en",
+     "m": [
+      "Etsy",
+      "ETSY"
+     ]
     },
     {
      "symbol": "DBX",
      "name": "Dropbox",
      "domain": "dropbox.com",
-     "q": "Dropbox stock",
-     "lang": "en"
+     "q": "\"Dropbox\" (stock OR shares OR earnings) -options",
+     "lang": "en",
+     "m": [
+      "Dropbox",
+      "DBX"
+     ]
     },
     {
      "symbol": "TWLO",
      "name": "Twilio",
      "domain": "twilio.com",
-     "q": "Twilio stock",
-     "lang": "en"
+     "q": "\"Twilio\" (stock OR shares OR earnings) -options",
+     "lang": "en",
+     "m": [
+      "Twilio",
+      "TWLO"
+     ]
     },
     {
      "symbol": "DOCU",
      "name": "DocuSign",
      "domain": "docusign.com",
-     "q": "DocuSign stock",
-     "lang": "en"
+     "q": "\"DocuSign\" (stock OR shares OR earnings) -options",
+     "lang": "en",
+     "m": [
+      "DocuSign",
+      "DOCU"
+     ]
     },
     {
      "symbol": "CHWY",
      "name": "Chewy",
      "domain": "chewy.com",
-     "q": "Chewy stock",
-     "lang": "en"
+     "q": "\"Chewy\" (stock OR shares OR earnings) -options",
+     "lang": "en",
+     "m": [
+      "Chewy",
+      "CHWY"
+     ]
     },
     {
      "symbol": "U",
      "name": "Unity Software",
      "domain": "unity.com",
-     "q": "Unity Software stock",
-     "lang": "en"
+     "q": "\"Unity Software\" (stock OR shares OR earnings) -options",
+     "lang": "en",
+     "m": [
+      "Unity Software",
+      "Unity Technologies"
+     ]
     }
    ]
   },
@@ -206,28 +271,50 @@
   },
   "THYAO.IS": {
    "domain": "turkishairlines.com",
-   "q": "Türk Hava Yolları THYAO hisse",
-   "lang": "tr"
+   "q": "\"Türk Hava Yolları\" OR THYAO",
+   "lang": "tr",
+   "m": [
+    "THY",
+    "Türk Hava Yolları",
+    "THYAO"
+   ]
   },
   "GARAN.IS": {
    "domain": "garantibbva.com.tr",
-   "q": "Garanti BBVA GARAN hisse",
-   "lang": "tr"
+   "q": "\"Garanti BBVA\" OR GARAN",
+   "lang": "tr",
+   "m": [
+    "Garanti",
+    "GARAN"
+   ]
   },
   "AKBNK.IS": {
    "domain": "akbank.com",
-   "q": "Akbank AKBNK hisse",
-   "lang": "tr"
+   "q": "Akbank OR AKBNK",
+   "lang": "tr",
+   "m": [
+    "Akbank",
+    "AKBNK"
+   ]
   },
   "ASELS.IS": {
    "domain": "aselsan.com",
-   "q": "Aselsan ASELS hisse",
-   "lang": "tr"
+   "q": "Aselsan OR ASELS",
+   "lang": "tr",
+   "m": [
+    "Aselsan",
+    "ASELS"
+   ]
   },
   "EREGL.IS": {
    "domain": "erdemir.com.tr",
-   "q": "Ereğli Demir Çelik EREGL hisse",
-   "lang": "tr"
+   "q": "\"Ereğli Demir\" OR Erdemir OR EREGL",
+   "lang": "tr",
+   "m": [
+    "Ereğli",
+    "Erdemir",
+    "EREGL"
+   ]
   },
   "USDTRY=X": {
    "flag": "🇺🇸🇹🇷",
@@ -291,13 +378,21 @@
   },
   "NVDA": {
    "domain": "nvidia.com",
-   "q": "Nvidia stock",
-   "lang": "en"
+   "q": "Nvidia (stock OR shares OR earnings) -options",
+   "lang": "en",
+   "m": [
+    "Nvidia",
+    "NVDA"
+   ]
   },
   "AAPL": {
    "domain": "apple.com",
-   "q": "Apple stock",
-   "lang": "en"
+   "q": "Apple (stock OR shares OR earnings OR iPhone) -options",
+   "lang": "en",
+   "m": [
+    "Apple",
+    "AAPL"
+   ]
   }
  }
 }
