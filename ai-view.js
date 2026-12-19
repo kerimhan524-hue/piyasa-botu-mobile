@@ -6,10 +6,11 @@
   const LANG_NAMES = { tr: "TR", en: "EN", ar: "عربي" };
   const RANGE_BARS = { m1: 22, m3: 66, m6: 132, y1: 260 };
   const A = (S.ai = {
-    lang: load("finint_lang", "tr"), sym: load("finint_sym", null), range: load("finint_range", "m6"),
+    lang: load("finint_lang", "tr"), prov: load("finint_prov", "core"), sym: load("finint_sym", null), range: load("finint_range", "m6"),
     msgs: [], draft: "", busy: false, cache: {},
   });
   if (!FC.languages.includes(A.lang)) A.lang = "tr";
+  if (!["core", "chatgpt", "claude", "gemini"].includes(A.prov)) A.prov = "core";
   if (!RANGE_BARS[A.range]) A.range = "m6";
 
   const dirOf = (l) => (l === "ar" ? "rtl" : "ltr");
@@ -96,7 +97,10 @@
     if (!A.sym || !list.some((x) => x.symbol === A.sym)) A.sym = list.length ? list[0].symbol : null;
     const head = `<div class="ai-bar"><div class="ai-lang" role="group" aria-label="Language">${FC.languages.map((l) => `<button data-ai-lang="${l}" class="${l === lang ? "on" : ""}" lang="${l}">${LANG_NAMES[l]}</button>`).join("")}</div>
       <select data-ai-sym aria-label="${esc(u.asset)}">${(() => { let h = "", gname = ""; list.forEach((x) => { if (x.group !== gname) { if (gname) h += "</optgroup>"; h += `<optgroup label="${esc(x.group)}">`; gname = x.group; } h += `<option value="${esc(x.symbol)}"${x.symbol === A.sym ? " selected" : ""}>${esc(x.name)}</option>`; }); return h + (gname ? "</optgroup>" : ""); })()}</select></div>`;
-    const wrap = (inner) => `<div class="ai" dir="${dirOf(lang)}" lang="${lang}"><div class="ai-brand">✨ ${esc(u.brand)}</div><div class="ai-tag">${esc(u.tagline)}</div>${head}${inner}<div class="ai-disc">${esc(u.disclaimer)}</div></div>`;
+    const provNames = { core: "FININTCORE", chatgpt: "ChatGPT", claude: "Claude", gemini: "Gemini" };
+    const provBar = `<div class="ai-prov" role="tablist" dir="ltr">${Object.keys(provNames).map((k) => `<button role="tab" aria-selected="${k === A.prov}" data-ai-prov="${k}" class="${k === A.prov ? "on" : ""}">${provNames[k]}</button>`).join("")}</div>`;
+    const wrap = (inner) => `<div class="ai" dir="${dirOf(lang)}" lang="${lang}"><div class="ai-brand">✨ ${esc(u.brand)}</div><div class="ai-tag">${esc(u.tagline)}</div>${provBar}${A.prov === "core" ? head : `<div class="ai-bar">${head.slice(head.indexOf("<div class=\"ai-lang\""), head.indexOf("</div>", head.indexOf("<div class=\"ai-lang\"")) + 6)}</div>`}${inner}<div class="ai-disc">${esc(u.disclaimer)}</div></div>`;
+    if (A.prov !== "core" && window.AICHAT) return wrap(window.AICHAT.panel(A.prov, lang));
     if (!list.length) return wrap(`<div class="empty">${esc(S.failed && S.failed.market ? u.noData : u.loading)}</div>`);
     const r = resultFor(A.sym);
     if (!r || !r.ok) return wrap(`<div class="empty">${esc(u.noData)}</div>`);
@@ -125,7 +129,7 @@
     return wrap(`${titleCard}<div class="ai-card ai-chart">${ranges}${chartSvg(A.sym, r, lang)}${legend}</div>${metrics}${summary}${events}${chat}${secs}`);
   };
 
-  window.afterRenderAI = function () { const b = document.getElementById("aiMsgs"); if (b && A.msgs.length) b.scrollTop = b.scrollHeight; };
+  window.afterRenderAI = function () { const b = document.getElementById("aiMsgs"); if (b && A.msgs.length) b.scrollTop = b.scrollHeight; if (window.AICHAT) window.AICHAT.after(); };
 
   // ------------------------------------------------------------ olaylar
   function setLang(l) { if (!FC.languages.includes(l)) return; A.lang = l; store("finint_lang", l); }
@@ -149,9 +153,10 @@
 
   document.addEventListener("click", (e) => {
     const row = e.target.closest(".row[data-sym]");
-    if (row) { openAsset(row.dataset.sym); S.tab = "ai"; store("piyasa_tab", "ai"); window.scrollTo(0, 0); render(); return; }
+    if (row) { openAsset(row.dataset.sym); A.prov = "core"; S.tab = "ai"; store("piyasa_tab", "ai"); window.scrollTo(0, 0); render(); return; }
     const t = e.target.closest("button"); if (!t || S.tab !== "ai") return;
-    if (t.dataset.aiLang) { setLang(t.dataset.aiLang); render(); }
+    if (t.dataset.aiProv) { A.prov = t.dataset.aiProv; store("finint_prov", A.prov); render(); }
+    else if (t.dataset.aiLang) { setLang(t.dataset.aiLang); render(); }
     else if (t.dataset.aiRange) { A.range = t.dataset.aiRange; store("finint_range", A.range); render(); }
     else if (t.dataset.aiChip) { const u = FC.strings(A.lang); ask(u.chips[t.dataset.aiChip]); }
   });
