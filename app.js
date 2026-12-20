@@ -596,12 +596,55 @@ function viewAnalysis() {
 }
 
 let installEvt = null;
+const APP_VER = "s7";
+S.fb = { type: "fikir", text: "", status: "", kind: "", last: 0, busy: false };
+function fbCard() {
+  const A = window.FININT_AUTH;
+  if (!(A && A.enabled && A.user)) return "";
+  const f = S.fb, sel = (v) => (f.type === v ? " selected" : "");
+  const col = f.kind === "err" ? "color:var(--down)" : f.kind === "ok" ? "color:var(--up)" : "";
+  return `<h2>Fikir / hata bildir</h2><div class="card">
+    <label class="sub" for="fbType">Tür</label>
+    <select class="txt" id="fbType" style="width:100%;margin:4px 0 8px"><option value="fikir"${sel("fikir")}>💡 Fikir / öneri</option><option value="hata"${sel("hata")}>🐞 Hata</option><option value="diger"${sel("diger")}>💬 Diğer</option></select>
+    <label class="sub" for="fbMsg">Mesajın (en fazla 1000 karakter)</label>
+    <textarea class="txt" id="fbMsg" rows="5" maxlength="1000" placeholder="Ne gördün, ne bekliyordun, hangi ekranda?" style="width:100%;margin:4px 0 8px;min-height:110px;font:inherit;resize:vertical">${esc(f.text)}</textarea>
+    <button class="btn" id="fbSend" style="width:100%"${f.busy ? " disabled" : ""}>${f.busy ? "Gönderiliyor…" : "Gönder"}</button>
+    <div class="sub" id="fbStatus" role="status" aria-live="polite" style="margin-top:6px;${col}">${esc(f.status)}</div>
+    <div class="sub" style="margin-top:6px">Yatırım tavsiyesi talep etme; şifre, kart bilgisi gibi kişisel veri yazma. Mesajın hesabınla ve uygulama sürümüyle birlikte kaydedilir.</div></div>`;
+}
+async function sendFeedback() {
+  const f = S.fb, A = window.FININT_AUTH, text = (f.text || "").trim();
+  const set = (status, kind) => { f.status = status; f.kind = kind; const el = document.getElementById("fbStatus"); if (el) { el.textContent = status; el.style.color = kind === "err" ? "var(--down)" : kind === "ok" ? "var(--up)" : ""; } };
+  const btn = (busy) => { f.busy = busy; const b = document.getElementById("fbSend"); if (b) { b.disabled = busy; b.textContent = busy ? "Gönderiliyor…" : "Gönder"; } };
+  if (f.busy) return;
+  if (text.length < 5) return set("Mesaj en az 5 karakter olmalı.", "err");
+  if (Date.now() - f.last < 30000) return set("Yeni bir mesaj göndermeden önce biraz bekle.", "err");
+  if (!A || !A.client) return set("Gönderilemedi. Sayfayı yenileyip tekrar dene.", "err");
+  btn(true); set("", "");
+  try {
+    const { error } = await A.client.from("geri_bildirim").insert({ tur: f.type, mesaj: text, surum: APP_VER, sekme: S.tab });
+    if (error) throw error;
+    f.text = ""; f.last = Date.now();
+    const ta = document.getElementById("fbMsg"); if (ta) ta.value = "";
+    set("Teşekkürler, mesajın bize ulaştı. 💖", "ok");
+  } catch (e) {
+    const c = String((e && e.code) || ""), st = e && e.status;
+    set(c === "42P01" || c === "PGRST205" || st === 404 ? "Geri bildirim servisi henüz hazır değil. Biraz sonra tekrar dene."
+      : c === "23514" ? "Mesaj geçersiz: 5 ile 1000 karakter arasında olmalı."
+      : c === "42501" || st === 401 || st === 403 || /jwt/i.test((e && e.message) || "") ? "Oturumun süresi dolmuş olabilir. Çıkış yapıp tekrar giriş yap."
+      : /fetch|network/i.test((e && e.message) || "") ? "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene."
+      : "Gönderilemedi. Biraz sonra tekrar dene.", "err");
+  }
+  btn(false);
+}
+document.addEventListener("input", (e) => { if (e.target && e.target.id === "fbMsg") S.fb.text = e.target.value; });
+document.addEventListener("change", (e) => { if (e.target && e.target.id === "fbType") S.fb.type = e.target.value; });
 function viewSettings() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   const au = window.FININT_AUTH && window.FININT_AUTH.enabled && window.FININT_AUTH.user
     ? `<h2>Hesap</h2><div class="card"><div class="sub">Giriş yapılan hesap</div><div style="font-weight:600;word-break:break-all;margin:2px 0 10px">${esc(window.FININT_AUTH.email())}</div><button class="btn ghost" id="signOut" style="width:100%">Çıkış yap</button><div class="sub" style="margin-top:6px">Çıkış yaptığında bu cihazda kayıtlı yapay zekâ anahtarların da silinir.</div></div>` : "";
-  return au + `<h2>Simgeler</h2><div class="card"><button class="btn ghost" id="icoTog" style="width:100%">Şirket simgeleri: ${S.icons ? "açık" : "kapalı"}</button><div class="sub" style="margin-top:6px">Açıkken şirket simgeleri Google'ın favicon servisinden yüklenir (hangi şirketlere baktığın Google'a görünür). Kapalıyken yalnızca baş harfler gösterilir.</div></div>
+  return au + fbCard() + `<h2>Simgeler</h2><div class="card"><button class="btn ghost" id="icoTog" style="width:100%">Şirket simgeleri: ${S.icons ? "açık" : "kapalı"}</button><div class="sub" style="margin-top:6px">Açıkken şirket simgeleri Google'ın favicon servisinden yüklenir (hangi şirketlere baktığın Google'a görünür). Kapalıyken yalnızca baş harfler gösterilir.</div></div>
     <h2>Uygulamayı yükle</h2><div class="card">
       ${standalone ? `<div class="sub">Uygulama zaten ana ekranda açık. 👍</div>`
         : installEvt ? `<button class="btn" id="install">Ana ekrana ekle</button>`
@@ -640,6 +683,7 @@ document.addEventListener("click", async (e) => {
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.tab) { S.tab = t.dataset.tab; store("piyasa_tab", S.tab); window.scrollTo(0, 0); render(); if (S.tab === "kesfet" || S.tab === "ai") ensureDisc(); }
   else if (t.id === "discRetry") { S.discAt = 0; loadDisc(); }
+  else if (t.id === "fbSend") { sendFeedback(); }
   else if (t.id === "signOut") { window.FININT_AUTH.signOut(); }
   else if (t.id === "icoTog") { S.icons = !S.icons; store("finint_icons", S.icons); render(); }
   else if (t.dataset.filter) { S.newsFilter = t.dataset.filter; render(); }
