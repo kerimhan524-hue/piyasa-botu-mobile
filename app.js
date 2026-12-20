@@ -596,7 +596,7 @@ function viewAnalysis() {
 }
 
 let installEvt = null;
-const APP_VER = "s7";
+const APP_VER = "s8";
 S.fb = { type: "fikir", text: "", status: "", kind: "", last: 0, busy: false };
 function fbCard() {
   const A = window.FININT_AUTH;
@@ -629,11 +629,14 @@ async function sendFeedback() {
     set("Teşekkürler, mesajın bize ulaştı. 💖", "ok");
   } catch (e) {
     const c = String((e && e.code) || ""), st = e && e.status;
+    const msg = String((e && e.message) || "");
     set(c === "42P01" || c === "PGRST205" || st === 404 ? "Geri bildirim servisi henüz hazır değil. Biraz sonra tekrar dene."
       : c === "23514" ? "Mesaj geçersiz: 5 ile 1000 karakter arasında olmalı."
-      : c === "42501" || st === 401 || st === 403 || /jwt/i.test((e && e.message) || "") ? "Oturumun süresi dolmuş olabilir. Çıkış yapıp tekrar giriş yap."
-      : /fetch|network/i.test((e && e.message) || "") ? "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene."
-      : "Gönderilemedi. Biraz sonra tekrar dene.", "err");
+      : c === "42501" && /row-level security/i.test(msg) ? "Mesaj güvenlik kuralına takıldı. Çıkış yapıp tekrar giriş yap. Sürerse bildir (kod 42501)."
+      : c === "42501" ? "Geri bildirim izni henüz verilmemiş (yönetici ayarı eksik, kod 42501)."
+      : st === 401 || c === "PGRST301" || c === "PGRST303" || /jwt/i.test(msg) ? "Oturumun süresi dolmuş olabilir. Çıkış yapıp tekrar giriş yap."
+      : /fetch|network/i.test(msg) ? "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene."
+      : "Gönderilemedi. Biraz sonra tekrar dene." + (c ? " (kod " + c + ")" : st ? " (kod " + st + ")" : ""), "err");
   }
   btn(false);
 }

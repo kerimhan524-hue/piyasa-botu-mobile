@@ -11,6 +11,9 @@ create table if not exists public.geri_bildirim (
 
 alter table public.geri_bildirim enable row level security;
 
+-- Yeni Supabase projelerinde public tablolarına otomatik izin verilmeyebilir; yalnızca EKLEME izni verilir.
+grant insert on public.geri_bildirim to authenticated;
+
 -- Giriş yapmış kullanıcı yalnızca kendi adına kayıt ekleyebilir. Okuma/silme/güncelleme izni yok:
 -- kayıtları yalnızca sen, Supabase panelindeki Table Editor'dan görürsün.
 drop policy if exists "giris yapanlar kendi adina ekler" on public.geri_bildirim;
