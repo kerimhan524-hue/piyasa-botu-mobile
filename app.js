@@ -605,7 +605,9 @@ let installEvt = null;
 function viewSettings() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-  return `<h2>Simgeler</h2><div class="card"><button class="btn ghost" id="icoTog" style="width:100%">Şirket simgeleri: ${S.icons ? "açık" : "kapalı"}</button><div class="sub" style="margin-top:6px">Açıkken şirket simgeleri Google'ın favicon servisinden yüklenir (hangi şirketlere baktığın Google'a görünür). Kapalıyken yalnızca baş harfler gösterilir.</div></div>
+  const au = window.FININT_AUTH && window.FININT_AUTH.enabled && window.FININT_AUTH.user
+    ? `<h2>Hesap</h2><div class="card"><div class="sub">Giriş yapılan hesap</div><div style="font-weight:600;word-break:break-all;margin:2px 0 10px">${esc(window.FININT_AUTH.email())}</div><button class="btn ghost" id="signOut" style="width:100%">Çıkış yap</button><div class="sub" style="margin-top:6px">Çıkış yaptığında bu cihazda kayıtlı yapay zekâ anahtarların da silinir.</div></div>` : "";
+  return au + `<h2>Simgeler</h2><div class="card"><button class="btn ghost" id="icoTog" style="width:100%">Şirket simgeleri: ${S.icons ? "açık" : "kapalı"}</button><div class="sub" style="margin-top:6px">Açıkken şirket simgeleri Google'ın favicon servisinden yüklenir (hangi şirketlere baktığın Google'a görünür). Kapalıyken yalnızca baş harfler gösterilir.</div></div>
     <h2>Uygulamayı yükle</h2><div class="card">
       ${standalone ? `<div class="sub">Uygulama zaten ana ekranda açık. 👍</div>`
         : installEvt ? `<button class="btn" id="install">Ana ekrana ekle</button>`
@@ -643,6 +645,7 @@ document.addEventListener("click", async (e) => {
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.tab) { S.tab = t.dataset.tab; store("piyasa_tab", S.tab); window.scrollTo(0, 0); render(); if (S.tab === "kesfet" || S.tab === "ai") ensureDisc(); }
   else if (t.id === "discRetry") { S.discAt = 0; loadDisc(); }
+  else if (t.id === "signOut") { window.FININT_AUTH.signOut(); }
   else if (t.id === "icoTog") { S.icons = !S.icons; store("finint_icons", S.icons); render(); }
   else if (t.dataset.filter) { S.newsFilter = t.dataset.filter; render(); }
   else if (t.id === "refresh") loadAll();
@@ -671,8 +674,9 @@ document.addEventListener("click", async (e) => {
   }
 });
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; if (S.tab === "ayar") render(); });
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - S.marketAt > 120000) loadAll(); });
-setInterval(() => { if (document.visibilityState === "visible") loadAll(); }, 300000); // ücretsiz aracı servisleri yormamak için 5 dk
+const authOpen = () => !(window.FININT_AUTH && window.FININT_AUTH.pending); // giriş yapılmadan hiçbir veri isteği atılmaz
+document.addEventListener("visibilitychange", () => { if (authOpen() && document.visibilityState === "visible" && Date.now() - S.marketAt > 120000) loadAll(); });
+setInterval(() => { if (authOpen() && document.visibilityState === "visible") loadAll(); }, 300000); // ücretsiz aracı servisleri yormamak için 5 dk
 
 // ------------------------------------------------------------------ başlat
 if (typeof document !== "undefined" && document.getElementById("view")) {
@@ -681,6 +685,7 @@ if (typeof document !== "undefined" && document.getElementById("view")) {
     S.market = snap.market; S.news = snap.news; S.marketAt = snap.marketAt; S.newsAt = snap.newsAt; S.stale = true;
     try { S.analysis = buildAnalysis(S.market, S.news); } catch (e) { /* eski kayıt bozuksa yoksay */ }
   }
-  render(); loadAll(); loadEvren();
+  const AUTH = window.FININT_AUTH || { enabled: false, pending: false, whenReady: (fn) => fn() };
+  AUTH.whenReady(() => { S.booted = true; render(); loadAll(); loadEvren(); });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }

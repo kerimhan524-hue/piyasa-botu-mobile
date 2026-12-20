@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FININT Gizlilik ve Aydınlatma Metni (Taslak)</title><meta name="robots" content="noindex">
+<style>:root{color-scheme:dark}body{margin:0;background:#0e1116;color:#e6e9ee;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:20px 16px 40px}main{max-width:720px;margin:0 auto}h1{font-size:22px}h2{font-size:17px;margin-top:26px;color:#5aa9ff}a{color:#5aa9ff}.warn{background:#2a2310;border:1px solid #f0b429;border-radius:12px;padding:12px 14px;font-size:14px}li{margin:4px 0}</style></head>
+<body><main>
+<p><a href="./">← Uygulamaya dön</a></p>
+<h1>Gizlilik ve Aydınlatma Metni</h1>
+<p class="warn"><b>Taslak:</b> Bu metin bilgilendirme amaçlı bir şablondur, hukuki görüş değildir. Uygulama herkese açılmadan önce, kişisel verilerin korunması mevzuatına uygunluğu açısından bir hukukçu tarafından gözden geçirilmeli ve veri sorumlusu bilgileri (ad, iletişim adresi) tamamlanmalıdır.</p>
+
+<h2>1. FININT nedir, ne değildir?</h2>
+<p>FININT, piyasa verilerini ve haber başlıklarını gösteren, kurallara dayalı teknik göstergeler üreten bir bilgilendirme aracıdır. <b>Yatırım tavsiyesi vermez</b>; al/sat/tut önerisi, hedef fiyat ya da fiyat tahmini sunmaz. Gösterilen veriler gecikmeli ve hatalı olabilir. Yatırım kararlarının sorumluluğu kullanıcıya aittir.</p>
+
+<h2>2. Hangi veriler işlenir?</h2>
+<ul>
+<li><b>Hesap verileri:</b> E-posta adresin ve şifren (şifre, hizmet sağlayıcıda özetlenmiş/şifrelenmiş biçimde saklanır; biz düz halini görmeyiz), hesabın oluşturulma ve oturum zamanları.</li>
+<li><b>Bot doğrulaması:</b> Kayıt ve girişte Cloudflare Turnstile, otomatik hesap açmayı önlemek için tarayıcı ve bağlantı bilgilerini değerlendirebilir.</li>
+<li><b>Cihazında saklananlar:</b> Oturum bilgisi, tercihlerin ve (kullanırsan) harici yapay zekâ sağlayıcıları için girdiğin API anahtarların yalnızca tarayıcının yerel depolamasında durur; bize gönderilmez. Çıkış yaptığında bu anahtarlar silinir.</li>
+</ul>
+
+<h2>3. Hangi hizmet sağlayıcılar kullanılır?</h2>
+<ul>
+<li><b>Supabase:</b> Hesap ve oturum yönetimi.</li>
+<li><b>Cloudflare Turnstile:</b> Bot doğrulaması.</li>
+<li><b>GitHub Pages / GitHub:</b> Uygulamanın barındırılması ve piyasa verisi dosyalarının üretilmesi.</li>
+<li><b>Google (favicon servisi):</b> Şirket simgeleri açıkken, simgeler Google'dan yüklenir; Ayarlar'dan kapatabilirsin.</li>
+<li><b>ChatGPT / Claude / Gemini (isteğe bağlı):</b> Kendi API anahtarını girip kullanırsan sohbet metinlerin doğrudan ilgili sağlayıcıya gönderilir; kendi gizlilik koşulları geçerlidir.</li>
+</ul>
+<p>Hizmet sağlayıcıların bir kısmı yurt dışında olabilir; verilerin yurt dışına aktarılması söz konusu olabilir.</p>
+
+<h2>4. Amaç ve saklama</h2>
+<p>E-posta ve hesap verileri yalnızca hesabını oluşturmak, oturumunu yönetmek ve kötüye kullanımı önlemek için işlenir. Hesabını silmek istersen iletişim adresine yazabilirsin (iletişim bilgisi yayın öncesi eklenecektir).</p>
+
+<h2>5. Haklarınız</h2>
+<p>Kişisel verilerin korunması mevzuatı kapsamında verilerine erişme, düzeltme, silme ve işlemeye itiraz etme gibi haklara sahip olabilirsin. Başvuru için veri sorumlusunun iletişim adresi yayın öncesi bu bölüme eklenecektir.</p>
+</main></body></html>

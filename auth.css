@@ -1,0 +1,24 @@
+body.locked > header.top, body.locked > main, body.locked > nav.tabs{display:none!important}
+body.locked{overflow:auto}
+#authGate{position:fixed;inset:0;z-index:100;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;display:flex;justify-content:center;align-items:flex-start;padding:calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+.ag-card{width:100%;max-width:400px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 18px;margin:auto 0}
+.ag-brand{font-weight:700;font-size:18px;margin-bottom:4px}
+.ag-t{font-size:20px;margin:4px 0 14px;font-weight:700}
+.ag-tabs{display:flex;gap:6px;margin-bottom:12px}
+.ag-tabs[hidden],[data-ag][hidden],.ag-card [hidden]{display:none!important}
+.ag-tabs button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:12px;font:inherit;cursor:pointer}
+.ag-tabs button.on{background:var(--accent);color:#08121f;border-color:var(--accent);font-weight:600}
+.ag-l{display:block;font-size:12px;color:var(--muted);margin:10px 2px 4px}
+.ag-card input[type=email],.ag-card input[type=password],.ag-card input[type=text]{width:100%;box-sizing:border-box;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-size:16px;padding:0 12px}
+.ag-card input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.ag-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}
+.ag-chk{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--muted);margin:14px 0 4px;line-height:1.4}
+.ag-chk input{width:22px;height:22px;flex:none;margin-top:1px}
+.ag-chk a,.ag-fine a{color:var(--accent)}
+.ag-cap{min-height:70px;margin:12px 0 4px;display:flex;justify-content:center}
+.ag-go{width:100%;min-height:48px;margin-top:10px;border:0;border-radius:12px;background:var(--accent);color:#08121f;font:inherit;font-weight:700;cursor:pointer}
+.ag-go:disabled{opacity:.6}
+.ag-msg{min-height:20px;font-size:13px;margin:10px 2px 0;color:var(--muted);line-height:1.4}
+.ag-msg.err{color:var(--down)}.ag-msg.ok{color:var(--up)}
+.ag-link{display:block;width:100%;min-height:44px;background:none;border:0;color:var(--accent);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;margin-top:2px}
+.ag-fine{font-size:11px;color:var(--muted);margin:12px 2px 0;line-height:1.4}
