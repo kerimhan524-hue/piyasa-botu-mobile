@@ -191,13 +191,13 @@ function assess(it) {
   if (wk != null) score += wk > 1 ? 1 : wk < -1 ? -1 : 0;
   const r = it.rsi;
   if (r != null) {
-    if (r >= 70) { notes.push(`RSI ${Math.round(r)}: aşırı alım bölgesinde, geri çekilme riski var`); score -= 0.5; }
-    else if (r <= 30) { notes.push(`RSI ${Math.round(r)}: aşırı satım bölgesinde, tepki yükselişi ihtimali var`); score += 0.5; }
+    if (r >= 70) { notes.push(`RSI ${Math.round(r)}: aşırı alım bölgesinde (gösterge eşiğinin üstünde)`); score -= 0.5; }
+    else if (r <= 30) { notes.push(`RSI ${Math.round(r)}: aşırı satım bölgesinde (gösterge eşiğinin altında)`); score += 0.5; }
   }
   if (it.vol && it.day != null && it.vol > 0 && Math.abs(it.day / (it.vol * 100)) >= 2) {
     notes.push(`Günlük hareket (${fpct(it.day)}) normalin çok üstünde`);
   }
-  const label = score >= 2.5 ? "Güçlü yükseliş eğilimi" : score >= 1 ? "Yükseliş eğilimi" : score <= -2.5 ? "Güçlü düşüş eğilimi" : score <= -1 ? "Düşüş eğilimi" : "Yatay / kararsız";
+  const label = score >= 2.5 ? "Teknik yapı: belirgin yukarı yönlü" : score >= 1 ? "Teknik yapı: yukarı yönlü" : score <= -2.5 ? "Teknik yapı: belirgin aşağı yönlü" : score <= -1 ? "Teknik yapı: aşağı yönlü" : "Teknik yapı: yatay / kararsız";
   return { score, label, notes };
 }
 
@@ -242,7 +242,7 @@ function buildAnalysis(market, news, now = new Date()) {
   const topNews = [...impNews].sort((a, b) => b.importance - a.importance || a.age_h - b.age_h).slice(0, 6).map((n) => ({
     title: n.title, link: n.link, source: n.source, time: n.time, importance: n.importance >= 3 ? "Yüksek" : "Orta",
     tags: n.tags, etki: n.etki,
-    etkilenen: Object.entries(n.assets).filter(([k, d]) => d && KEY_NAMES[k]).map(([k, d]) => ({ ad: KEY_NAMES[k], yon: d > 0 ? "↑" : "↓" })),
+    etkilenen: Object.entries(n.assets).filter(([k, d]) => d && KEY_NAMES[k]).map(([k]) => ({ ad: KEY_NAMES[k] })),
   }));
   const movers = Object.values(flat).filter((it) => it.day != null && it.symbol !== "^TNX").sort((a, b) => Math.abs(b.day) - Math.abs(a.day)).slice(0, 4);
 
@@ -257,15 +257,10 @@ function buildAnalysis(market, news, now = new Date()) {
     const it = flat[sym]; if (!it) continue;
     const a = assessed[sym];
     const net = keyNews[key] || 0;
-    const newsAdj = net >= 1 ? 0.5 : net <= -1 ? -0.5 : 0;
-    const score = a.score + newsAdj;
-    const upShare = Math.max(0.35, Math.min(0.65, 0.5 + score * 0.05));
-    const flatP = 30;
-    const up = Math.round((100 - flatP) * upShare);
     const vol = it.vol || 0.01;
-    const why = [a.label, ...a.notes];
-    if (newsAdj > 0) why.push("Haber akışı bu varlık için olumlu"); else if (newsAdj < 0) why.push("Haber akışı bu varlık için olumsuz");
-    scenarios.push({ name: it.name, symbol: sym, price: it.price, label: a.label, up, flat: flatP, down: 100 - flatP - up, low: it.price * (1 - vol), high: it.price * (1 + vol), why });
+    const why = [...a.notes];
+    if (net >= 1) why.push("Haber akışında bu varlıkla ilişkili olumlu başlıklar öne çıkıyor"); else if (net <= -1) why.push("Haber akışında bu varlıkla ilişkili olumsuz başlıklar öne çıkıyor");
+    scenarios.push({ name: it.name, symbol: sym, price: it.price, label: a.label, low: it.price * (1 - vol), high: it.price * (1 + vol), why });
   }
 
   const assets = market.groups.map((g) => ({
@@ -281,7 +276,7 @@ function buildAnalysis(market, news, now = new Date()) {
   }
   for (const it of Object.values(flat)) {
     if (it.rsi != null && !["^VIX", "^TNX"].includes(it.symbol) && (it.rsi >= 70 || it.rsi <= 30)) {
-      watch.push(`${it.name}: RSI ${Math.round(it.rsi)} (${it.rsi >= 70 ? "aşırı alım" : "aşırı satım"} bölgesi), ters yönlü hareket ihtimali.`);
+      watch.push(`${it.name}: RSI ${Math.round(it.rsi)} (${it.rsi >= 70 ? "aşırı alım" : "aşırı satım"} bölgesi).`);
     }
   }
   const vix = flat["^VIX"];
@@ -294,7 +289,7 @@ function buildAnalysis(market, news, now = new Date()) {
 }
 
 function buildPrompt(market, news) {
-  const L = ["Aşağıdaki güncel piyasa verisine ve haberlere bakarak kısa vadeli (1-3 gün) bir analiz yap. BIST, USD/TRY, altın ve Bitcoin için olasılıklı senaryolar ver; piyasayı oynatabilecek haberleri ve etkilenen varlıkları açıkla. Sadece bu verilere dayan, uydurma. Yatırım tavsiyesi verme.", "",
+  const L = ["Aşağıdaki güncel piyasa verisine ve haberlere bakarak kısa vadeli (1-3 gün) bir analiz yap. BIST, USD/TRY, altın ve Bitcoin için verilerin ve teknik göstergelerin ne gösterdiğini yorumla; piyasayı oynatabilecek haberleri ve ilişkili varlıkları açıkla. Sadece bu verilere dayan, uydurma. Fiyat tahmini, hedef fiyat, olasılık yüzdesi veya al/sat/tut önerisi verme; yatırım tavsiyesi verme.", "",
     `Zaman (Türkiye): ${timeFmt.format(new Date())}`, "", "FİYATLAR (gün / hafta / ay):"];
   market.groups.forEach((g) => g.items.forEach((it) => {
     if (it.error) return;
@@ -582,23 +577,22 @@ function viewAnalysis() {
   return `<div class="card"><div>Risk iştahı: <span class="risk ${cls}">${esc(a.risk.label)}</span> <span class="sub">${esc(a.updated)}</span></div>
       <ul class="l">${[...a.risk.why, ...a.summary.slice(1)].map((s) => `<li>${esc(s)}</li>`).join("")}</ul></div>
     <h2>Piyasayı oynatabilecek haberler</h2>
+    <div class="sub" style="margin:-4px 2px 8px">Haber başlığındaki anahtar kelimelere göre otomatik sınıflandırılır. "→" satırları genel piyasa bilgisidir, her olayda geçerli olmaz.</div>
     <div class="card news">${a.keyNews.length ? a.keyNews.map((n) => `<div class="item">
       <span class="badge ${n.importance === "Yüksek" ? "hi" : "mid"}">${n.importance}</span>
       <a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>
       <div class="sub">${esc(n.source)} · ${esc(n.time)}</div>
       ${n.etki.map((e) => `<div class="sub">→ ${esc(e)}</div>`).join("")}
-      ${n.etkilenen.length ? `<div class="sub">Etkilenebilecekler: ${n.etkilenen.map((x) => `${esc(x.ad)} ${x.yon}`).join(" · ")}</div>` : ""}</div>`).join("") : `<div class="sub">Şu an belirgin bir haber yok.</div>`}</div>
-    <h2>Kısa vade senaryoları (1-3 gün)</h2>
+      ${n.etkilenen.length ? `<div class="sub">İlişkili varlıklar: ${n.etkilenen.map((x) => esc(x.ad)).join(" · ")}</div>` : ""}</div>`).join("") : `<div class="sub">Şu an belirgin bir haber yok.</div>`}</div>
+    <h2>Teknik görünüm (geçmiş verilere dayalı)</h2>
     ${a.scenarios.map((s) => `<div class="scn"><div class="t"><span>${esc(s.name)}</span><span>${nf(s.price, pdec(s.price))}</span></div>
       <div class="sub">${esc(s.label)}</div>
-      <div class="bar"><i class="b-up" style="width:${s.up}%"></i><i class="b-flat" style="width:${s.flat}%"></i><i class="b-down" style="width:${s.down}%"></i></div>
-      <div class="sub"><span class="up">Yukarı %${s.up}</span> · Yatay %${s.flat} · <span class="down">Aşağı %${s.down}</span></div>
-      <div class="sub">Sık görülen günlük aralık: ${nf(s.low, pdec(s.price))} – ${nf(s.high, pdec(s.price))}</div>
+      <div class="sub">Son dönem oynaklığına göre tipik günlük hareket aralığı: ${nf(s.low, pdec(s.price))} – ${nf(s.high, pdec(s.price))} <i>(geçmişe dayalı, fiyat tahmini değildir)</i></div>
       <ul class="l sub">${s.why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>`).join("")}
     <h2>İzlenecekler</h2><div class="card"><ul class="l">${a.watch.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>
     <details class="card"><summary>Tüm varlıkların teknik durumu</summary>${a.assets.map((g) => `<div class="sub" style="margin-top:8px"><b>${esc(g.group)}</b></div>
       <table class="t">${g.items.map((i) => `<tr><td>${esc(i.name)}</td><td>${esc(i.label)}</td><td class="sub">${i.rsi != null ? "RSI " + Math.round(i.rsi) : ""}</td></tr>`).join("")}</table>`).join("")}</details>
-    <p class="sub">Senaryo yüzdeleri kural tabanlı kaba bir tahmindir, kesin değildir. Yatırım tavsiyesi değildir.</p>`;
+    <p class="sub">Bu bölüm geçmiş fiyatlardan hesaplanan göstergeleri özetler. Fiyat tahmini veya yatırım tavsiyesi değildir.</p>`;
 }
 
 let installEvt = null;
@@ -625,7 +619,7 @@ function viewSettings() {
     <h2>Daha derin yorum için</h2><div class="card">
       <button class="btn ghost" id="copyAI" style="width:100%">Claude için veriyi kopyala</button>
       <div class="sub" id="copyMsg" style="margin-top:6px">Güncel veriyi kopyalayıp ücretsiz Claude sohbetine yapıştırarak sohbet şeklinde yorum isteyebilirsin.</div></div>
-    <h2>Hakkında</h2><div class="card"><div class="sub">Piyasa Ajanım · Veriler Yahoo Finance ve Google News'ten, GitHub üzerinde 15 dakikada bir toplanarak gelir; gecikmeli veya eksik olabilir. Analiz kural tabanlıdır (trend, RSI, oynaklık, haber başlığındaki anahtar kelimeler). Bu uygulama bilgilendirme amaçlıdır, yatırım tavsiyesi değildir.</div></div>`;
+    <h2>Hakkında</h2><div class="card"><div class="sub">Piyasa Ajanım · Veriler Yahoo Finance ve Google News'ten, GitHub üzerinde 15 dakikada bir toplanarak gelir; gecikmeli veya eksik olabilir. Analiz kural tabanlıdır (trend, RSI, oynaklık, haber başlığındaki anahtar kelimeler). Bu uygulama bilgilendirme amaçlıdır; yatırım tavsiyesi, fiyat tahmini veya al/sat önerisi içermez. Geçmiş veriler geleceğin garantisi değildir. <a href="kosullar.html" style="color:var(--accent)">Kullanım şartları</a> · <a href="gizlilik.html" style="color:var(--accent)">Gizlilik</a></div></div>`;
 }
 
 function render() {
@@ -636,6 +630,7 @@ function render() {
   let upd = S.marketAt ? "Piyasa " + clockFmt.format(new Date(S.marketAt)) : (S.failed && S.failed.market ? "veri alınamadı" : "yükleniyor…");
   if (S.newsAt) upd += " · Haber " + clockFmt.format(new Date(S.newsAt));
   $("#upd").innerHTML = esc(upd) + (S.stale ? ` <span class="warn">· eski veri olabilir</span>` : "");
+  view.insertAdjacentHTML("beforeend", `<p class="sub disc">FININT bilgilendirme amaçlıdır; yatırım tavsiyesi vermez. Veriler gecikmeli veya hatalı olabilir. <a href="kosullar.html">Şartlar</a></p>`);
   window.scrollTo(0, y);
   if (S.tab === "ai" && window.afterRenderAI) window.afterRenderAI();
 }

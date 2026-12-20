@@ -1,7 +1,7 @@
 // Service worker: uygulama kabuğunu önbelleğe alır, internet yokken uygulamanın açılmasını sağlar.
 // Yalnızca kendi dosyalarımız önbelleğe alınır; veri istekleri başka adreslere gider ve buradan geçmez.
-const V = "piyasa-s5";
-const SHELL = ["./", "app.js", "auth.js", "auth-config.js", "auth.css", "gizlilik.html", "vendor/supabase.js", "finintcore.js", "ai-view.js", "ai-chat.js", "ai.css", "manifest.webmanifest", "icon-192.png"];
+const V = "piyasa-s6";
+const SHELL = ["./", "app.js", "auth.js", "auth-config.js", "auth.css", "gizlilik.html", "kosullar.html", "vendor/supabase.js", "finintcore.js", "ai-view.js", "ai-chat.js", "ai.css", "manifest.webmanifest", "icon-192.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
