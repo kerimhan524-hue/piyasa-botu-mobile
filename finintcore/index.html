@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1116">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FININTCORE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="../auth.css">
+<link rel="stylesheet" href="chat.css">
+<title>FININTCORE AI</title>
+</head>
+<body>
+<header class="top">
+  <div class="ttl"><b id="tTitle">FININTCORE AI</b><span class="sub" id="tSub"></span></div>
+  <div class="hbtns">
+    <div class="langs" id="langs" role="group" aria-label="Language">
+      <button data-l="tr" type="button">TR</button><button data-l="en" type="button">EN</button><button data-l="ar" type="button">عربي</button>
+    </div>
+    <button id="menuBtn" type="button" aria-label="Menu" aria-expanded="false">⋯</button>
+  </div>
+</header>
+<div id="menu" class="menu" hidden>
+  <label class="opt"><input type="checkbox" id="useData"><span id="tData"></span></label>
+  <button type="button" id="clearBtn"></button>
+  <a id="backLink" href="../"></a>
+  <button type="button" id="outBtn"></button>
+  <p class="fine" id="tNoPush"></p>
+</div>
+<main>
+  <div id="msgs" aria-live="polite"></div>
+  <div id="quick"></div>
+  <form id="composer" autocomplete="off">
+    <textarea id="inp" rows="1" maxlength="1000" enterkeyhint="send"></textarea>
+    <button id="send" type="submit" aria-label="Send">➤</button>
+  </form>
+  <p class="foot" id="tFoot"></p>
+</main>
+<div id="notice" class="notice" hidden>
+  <div class="ncard" role="dialog" aria-modal="true" aria-labelledby="nTitle">
+    <h1 id="nTitle"></h1>
+    <ul id="nList"></ul>
+    <button type="button" id="nOk"></button>
+  </div>
+</div>
+<script src="../auth-config.js"></script>
+<script>window.FININT_AUTH_CONFIG = window.FININT_AUTH_CONFIG || {}; window.FININT_AUTH_CONFIG.brand = "🤖 FININTCORE AI";</script>
+<script src="../auth.js"></script>
+<script src="../finintcore.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -5,6 +5,8 @@
 (function () {
   "use strict";
   const C = window.FININT_AUTH_CONFIG || {};
+  const BRAND = String(C.brand || "📈 FININT").replace(/[<>&"']/g, "");
+  const BASE = (() => { try { const cs = document.currentScript; return cs && cs.src ? cs.src.replace(/[^/]*$/, "") : ""; } catch (e) { return ""; } })();
   const enabled = !!(C.supabaseUrl && C.supabaseAnonKey && /^https:\/\/[^/\s]+/i.test(C.supabaseUrl));
   const A = (window.FININT_AUTH = { enabled, pending: enabled, _q: [], client: null, user: null,
     whenReady(fn) { if (!A.pending) fn(); else A._q.push(fn); },
@@ -13,7 +15,7 @@
   if (!enabled) return;
   document.body.classList.add("locked"); // giriş doğrulanana kadar uygulama görünmez
 
-  const KEYS_TO_WIPE = /^finint_(key|model)_/;
+  const KEYS_TO_WIPE = /^(finint_(key|model)_|fc_)/;
   function wipe() { try { Object.keys(localStorage).filter((k) => KEYS_TO_WIPE.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* yoksay */ } }
 
   const MSG = {
@@ -41,7 +43,7 @@
   const $ = (s) => (gate ? gate.querySelector(s) : null);
   const html = () => `
     <div class="ag-card" role="dialog" aria-modal="true" aria-labelledby="agT">
-      <div class="ag-brand">📈 FININT</div>
+      <div class="ag-brand">${BRAND}</div>
       <h1 id="agT" class="ag-t"></h1>
       <div class="ag-tabs" role="tablist"><button type="button" role="tab" data-ag-mode="signin">Giriş yap</button><button type="button" role="tab" data-ag-mode="signup">Kayıt ol</button></div>
       <form id="agForm" novalidate autocomplete="on">
@@ -135,7 +137,7 @@
   }
   async function init() {
     try {
-      await loadScript("vendor/supabase.js");
+      await loadScript(BASE + "vendor/supabase.js");
       A.client = window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: window.localStorage, storageKey: "finint_session" } });
       A.client.auth.onAuthStateChange((ev) => {
         if (ev === "PASSWORD_RECOVERY") { recovery = true; if (!gate) showGate(); paint(); }
@@ -144,7 +146,7 @@
       await start();
     } catch (e) {
       document.body.classList.add("locked");
-      const d = document.createElement("div"); d.id = "authGate"; d.innerHTML = '<div class="ag-card"><div class="ag-brand">📈 FININT</div><p class="ag-msg err">Giriş sistemi yüklenemedi. İnternetini kontrol edip sayfayı yenile.</p><button class="ag-go" onclick="location.reload()">Yenile</button></div>'; document.body.appendChild(d);
+      const d = document.createElement("div"); d.id = "authGate"; d.innerHTML = '<div class="ag-card"><div class="ag-brand">'+BRAND+'</div><p class="ag-msg err">Giriş sistemi yüklenemedi. İnternetini kontrol edip sayfayı yenile.</p><button class="ag-go" onclick="location.reload()">Yenile</button></div>'; document.body.appendChild(d);
     }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

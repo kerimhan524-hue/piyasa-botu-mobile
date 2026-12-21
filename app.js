@@ -596,7 +596,7 @@ function viewAnalysis() {
 }
 
 let installEvt = null;
-const APP_VER = "s8";
+const APP_VER = "s9";
 S.fb = { type: "fikir", text: "", status: "", kind: "", last: 0, busy: false };
 function fbCard() {
   const A = window.FININT_AUTH;
@@ -647,7 +647,8 @@ function viewSettings() {
   const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   const au = window.FININT_AUTH && window.FININT_AUTH.enabled && window.FININT_AUTH.user
     ? `<h2>Hesap</h2><div class="card"><div class="sub">Giriş yapılan hesap</div><div style="font-weight:600;word-break:break-all;margin:2px 0 10px">${esc(window.FININT_AUTH.email())}</div><button class="btn ghost" id="signOut" style="width:100%">Çıkış yap</button><div class="sub" style="margin-top:6px">Çıkış yaptığında bu cihazda kayıtlı yapay zekâ anahtarların da silinir.</div></div>` : "";
-  return au + fbCard() + `<h2>Simgeler</h2><div class="card"><button class="btn ghost" id="icoTog" style="width:100%">Şirket simgeleri: ${S.icons ? "açık" : "kapalı"}</button><div class="sub" style="margin-top:6px">Açıkken şirket simgeleri Google'ın favicon servisinden yüklenir (hangi şirketlere baktığın Google'a görünür). Kapalıyken yalnızca baş harfler gösterilir.</div></div>
+  const coreCard = `<h2>FININTCORE AI</h2><div class="card"><div style="font-weight:600">FININTCORE AI sohbeti</div><div class="sub" style="margin:4px 0 10px">FININT'e bağlı, ayrı bir yapay zekâ sohbet uygulaması (insan değildir). Yatırım tavsiyesi vermez; grafik ve kavramları anlamana yardım eder.</div><a class="btn" href="finintcore/" style="display:block;text-align:center;text-decoration:none">Sohbeti aç</a></div>`;
+  return au + coreCard + fbCard() + `<h2>Simgeler</h2><div class="card"><button class="btn ghost" id="icoTog" style="width:100%">Şirket simgeleri: ${S.icons ? "açık" : "kapalı"}</button><div class="sub" style="margin-top:6px">Açıkken şirket simgeleri Google'ın favicon servisinden yüklenir (hangi şirketlere baktığın Google'a görünür). Kapalıyken yalnızca baş harfler gösterilir.</div></div>
     <h2>Uygulamayı yükle</h2><div class="card">
       ${standalone ? `<div class="sub">Uygulama zaten ana ekranda açık. 👍</div>`
         : installEvt ? `<button class="btn" id="install">Ana ekrana ekle</button>`
