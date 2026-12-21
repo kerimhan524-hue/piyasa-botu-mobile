@@ -4,11 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e1116">
-<meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="FININTCORE">
+<script>/* görünüm tercihi: sayfa çizilmeden önce uygula (titreme olmasın) */
+try{var p=JSON.parse(localStorage.getItem("fcpref_v1")||"{}"),d=document.documentElement,A={blue:"#5aa9ff",green:"#2ecc71",purple:"#a78bfa",orange:"#f59e0b",pink:"#f472b6",cyan:"#22d3ee"},B={dark:"#0e1116",light:"#f5f7fa",amoled:"#000000",sepia:"#f4ecd8"};
+if(B[p.theme]){d.setAttribute("data-theme",p.theme);document.querySelector('meta[name=theme-color]').setAttribute("content",B[p.theme])}
+if(A[p.accent])d.style.setProperty("--accent",A[p.accent]);
+if(p.fs==="s"||p.fs==="l")d.setAttribute("data-fs",p.fs);
+if(p.dens==="tight")d.setAttribute("data-dens","tight")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -18,6 +23,7 @@
 </head>
 <body>
 <header class="top">
+  <a id="homeTop" class="home" href="../" title="FININT"><span aria-hidden="true">📈</span><span class="hl" id="tHome">FININT</span></a>
   <div class="ttl"><b id="tTitle">FININTCORE AI</b><span class="sub" id="tSub"></span></div>
   <div class="hbtns">
     <div class="langs" id="langs" role="group" aria-label="Language">
@@ -27,6 +33,7 @@
   </div>
 </header>
 <div id="menu" class="menu" hidden>
+  <button type="button" id="lookBtn"></button>
   <label class="opt"><input type="checkbox" id="useData"><span id="tData"></span></label>
   <button type="button" id="clearBtn"></button>
   <a id="backLink" href="../"></a>
@@ -47,6 +54,13 @@
     <h1 id="nTitle"></h1>
     <ul id="nList"></ul>
     <button type="button" id="nOk"></button>
+  </div>
+</div>
+<div id="look" class="notice look" hidden>
+  <div class="ncard" role="dialog" aria-modal="true" aria-labelledby="lkTitle">
+    <h1 id="lkTitle"></h1>
+    <div id="lkBody"></div>
+    <div class="lkrow"><button type="button" id="lkReset" class="ghost"></button><button type="button" id="lkDone"></button></div>
   </div>
 </div>
 <script src="../auth-config.js"></script>

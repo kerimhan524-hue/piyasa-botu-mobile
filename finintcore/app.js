@@ -14,6 +14,9 @@
     tr: {
       sub: "FININT'e bağlı yapay zekâ asistanı · insan değil", ph: "Bir şey yaz…", send: "Gönder", data: "FININT piyasa verisini sohbete kat",
       clear: "🗑️ Sohbeti sil", back: "← FININT'e dön", out: "Çıkış yap", noPush: "Bu sürümde telefon bildirimi yok.",
+      homeAria: "FININT'e dön", look: "🎨 Görünüm", lkTitle: "Görünüm", lkTheme: "Tema", lkAccent: "Vurgu rengi", lkSize: "Yazı boyutu", lkDens: "Mesaj aralığı", lkReset: "Sıfırla", lkDone: "Tamam",
+      themes: { dark: "Koyu", light: "Açık", amoled: "Siyah", sepia: "Okuma" }, accents: { blue: "Mavi", green: "Yeşil", purple: "Mor", orange: "Turuncu", pink: "Pembe", cyan: "Turkuaz" },
+      sizes: { s: "Küçük", m: "Orta", l: "Büyük" }, dens: { cozy: "Rahat", tight: "Sıkı" },
       foot: "Yapay zekâ hata yapabilir. Yatırım tavsiyesi değildir.", moodPre: "Sezdiğim ruh hali", moodNote: "tahmini · kaydedilmez", ctxUsed: "📊 FININT verisi kullanıldı",
       retry: "Tekrar dene", confirmClear: "Bu telefondaki sohbet geçmişi silinsin mi?", delivering: "Yanıt yazılıyor",
       welcome: "Merhaba! Ben FININTCORE AI — FININT uygulamasına bağlı bir yapay zekâ asistanıyım (insan değilim). Piyasaları, grafikleri ve göstergeleri birlikte anlamaya çalışırız. Yatırım tavsiyesi vermem. Bugün nasıl hissediyorsun?",
@@ -32,6 +35,9 @@
     en: {
       sub: "AI assistant connected to FININT · not a human", ph: "Type something…", send: "Send", data: "Include FININT market data in the chat",
       clear: "🗑️ Clear chat", back: "← Back to FININT", out: "Sign out", noPush: "Phone notifications are not available in this version.",
+      homeAria: "Back to FININT", look: "🎨 Appearance", lkTitle: "Appearance", lkTheme: "Theme", lkAccent: "Accent color", lkSize: "Text size", lkDens: "Message spacing", lkReset: "Reset", lkDone: "Done",
+      themes: { dark: "Dark", light: "Light", amoled: "Black", sepia: "Reading" }, accents: { blue: "Blue", green: "Green", purple: "Purple", orange: "Orange", pink: "Pink", cyan: "Teal" },
+      sizes: { s: "Small", m: "Medium", l: "Large" }, dens: { cozy: "Comfortable", tight: "Compact" },
       foot: "AI can make mistakes. This is not investment advice.", moodPre: "Mood I sensed", moodNote: "estimate · not saved", ctxUsed: "📊 FININT data used",
       retry: "Try again", confirmClear: "Delete the chat history on this phone?", delivering: "Writing a reply",
       welcome: "Hi! I'm FININTCORE AI — an AI assistant connected to the FININT app (I'm not a human). We can work through markets, charts and indicators together. I don't give investment advice. How are you feeling today?",
@@ -50,6 +56,9 @@
     ar: {
       sub: "مساعد ذكاء اصطناعي مرتبط بـ FININT · ولست إنسانًا", ph: "اكتب شيئًا…", send: "إرسال", data: "أضف بيانات سوق FININT إلى المحادثة",
       clear: "🗑️ حذف المحادثة", back: "→ العودة إلى FININT", out: "تسجيل الخروج", noPush: "إشعارات الهاتف غير متاحة في هذا الإصدار.",
+      homeAria: "العودة إلى FININT", look: "🎨 المظهر", lkTitle: "المظهر", lkTheme: "السمة", lkAccent: "اللون المميز", lkSize: "حجم الخط", lkDens: "تباعد الرسائل", lkReset: "إعادة ضبط", lkDone: "تم",
+      themes: { dark: "داكن", light: "فاتح", amoled: "أسود", sepia: "قراءة" }, accents: { blue: "أزرق", green: "أخضر", purple: "بنفسجي", orange: "برتقالي", pink: "وردي", cyan: "فيروزي" },
+      sizes: { s: "صغير", m: "متوسط", l: "كبير" }, dens: { cozy: "مريح", tight: "مضغوط" },
       foot: "قد يخطئ الذكاء الاصطناعي. هذه ليست نصيحة استثمارية.", moodPre: "المزاج الذي لاحظته", moodNote: "تقديري · لا يُحفظ", ctxUsed: "📊 تم استخدام بيانات FININT",
       retry: "حاول مرة أخرى", confirmClear: "هل تريد حذف سجل المحادثة على هذا الهاتف؟", delivering: "جارٍ كتابة الرد",
       welcome: "مرحبًا! أنا FININTCORE AI — مساعد ذكاء اصطناعي مرتبط بتطبيق FININT (لست إنسانًا). يمكننا معًا فهم الأسواق والرسوم البيانية والمؤشرات. لا أقدّم نصائح استثمارية. كيف تشعر اليوم؟",
@@ -76,6 +85,46 @@
   };
   const tx = () => T[S.lang];
   const histKey = () => "fc_hist_" + S.uid;
+
+  // ------------------------------------------------------------------ görünüm tercihi (yalnızca bu cihazda; çıkışta silinmez, kişisel veri değildir)
+  const THEME_BG = { dark: "#0e1116", light: "#f5f7fa", amoled: "#000000", sepia: "#f4ecd8" };
+  const ACCENTS = { blue: "#5aa9ff", green: "#2ecc71", purple: "#a78bfa", orange: "#f59e0b", pink: "#f472b6", cyan: "#22d3ee" };
+  const DEF_PREF = { theme: "dark", accent: "blue", fs: "m", dens: "cozy" };
+  let PREF = Object.assign({}, DEF_PREF);
+  function loadPref() {
+    const p = store.get("fcpref_v1", {}) || {};
+    PREF = { theme: THEME_BG[p.theme] ? p.theme : DEF_PREF.theme, accent: ACCENTS[p.accent] ? p.accent : DEF_PREF.accent,
+      fs: p.fs === "s" || p.fs === "l" ? p.fs : "m", dens: p.dens === "tight" ? "tight" : "cozy" };
+  }
+  function applyPref() {
+    const d = document.documentElement;
+    d.setAttribute("data-theme", PREF.theme); d.style.setProperty("--accent", ACCENTS[PREF.accent]);
+    if (PREF.fs === "m") d.removeAttribute("data-fs"); else d.setAttribute("data-fs", PREF.fs);
+    if (PREF.dens === "cozy") d.removeAttribute("data-dens"); else d.setAttribute("data-dens", PREF.dens);
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", THEME_BG[PREF.theme]);
+  }
+  function setPref(k, v) { PREF[k] = v; store.set("fcpref_v1", PREF); applyPref(); renderLook(); }
+  function renderLook() {
+    const t = tx(), body = $("#lkBody"); body.textContent = "";
+    const group = (label, key, items, swatch) => {
+      const g = el("div", "grp"); g.appendChild(el("div", "gl", label));
+      const o = el("div", "opts"); o.setAttribute("role", "group"); o.setAttribute("aria-label", label);
+      items.forEach(([val, name]) => {
+        const b = el("button", swatch ? "sw" : "", swatch ? "" : name); b.type = "button"; b.dataset.k = key; b.dataset.v = val;
+        if (swatch) { b.style.background = ACCENTS[val]; b.setAttribute("aria-label", name); b.title = name; }
+        b.setAttribute("aria-pressed", String(PREF[key] === val)); b.addEventListener("click", () => setPref(key, val)); o.appendChild(b);
+      });
+      g.appendChild(o); body.appendChild(g);
+    };
+    group(t.lkTheme, "theme", Object.keys(THEME_BG).map((k) => [k, t.themes[k]]));
+    group(t.lkAccent, "accent", Object.keys(ACCENTS).map((k) => [k, t.accents[k]]), true);
+    group(t.lkSize, "fs", ["s", "m", "l"].map((k) => [k, t.sizes[k]]));
+    group(t.lkDens, "dens", ["cozy", "tight"].map((k) => [k, t.dens[k]]));
+  }
+  function openLook(open) {
+    const s = $("#look"); s.hidden = !open;
+    if (open) { renderLook(); const f = s.querySelector('.opts button[aria-pressed="true"]'); if (f) f.focus({ preventScroll: true }); } else { $("#menuBtn").focus({ preventScroll: true }); }
+  }
 
   // ------------------------------------------------------------------ yardımcılar
   function clean(text) {
@@ -119,6 +168,9 @@
     $("#tData").textContent = t.data; $("#clearBtn").textContent = t.clear; $("#backLink").textContent = t.back; $("#outBtn").textContent = t.out;
     $("#tNoPush").textContent = t.noPush; $("#tFoot").textContent = t.foot;
     $("#nTitle").textContent = t.nTitle; $("#nOk").textContent = t.nOk;
+    $("#homeTop").setAttribute("aria-label", t.homeAria); $("#homeTop").title = t.homeAria;
+    $("#lookBtn").textContent = t.look; $("#lkTitle").textContent = t.lkTitle; $("#lkReset").textContent = t.lkReset; $("#lkDone").textContent = t.lkDone;
+    if (!$("#look").hidden) renderLook();
     const ul = $("#nList"); ul.textContent = ""; t.nList.forEach((x) => ul.appendChild(el("li", "", x)));
     document.querySelectorAll("#langs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.l === S.lang)));
     render(); renderQuick();
@@ -257,6 +309,11 @@
     $("#useData").addEventListener("change", (e) => { S.useData = e.target.checked; store.set("fc_data", S.useData); });
     $("#clearBtn").addEventListener("click", () => { toggleMenu(false); if (confirm(tx().confirmClear)) { S.hist = []; store.del(histKey()); render(); renderQuick(); } });
     $("#outBtn").addEventListener("click", () => { toggleMenu(false); if (A.signOut) A.signOut(); });
+    $("#lookBtn").addEventListener("click", () => { toggleMenu(false); openLook(true); });
+    $("#lkDone").addEventListener("click", () => openLook(false));
+    $("#lkReset").addEventListener("click", () => { PREF = Object.assign({}, DEF_PREF); store.set("fcpref_v1", PREF); applyPref(); renderLook(); });
+    $("#look").addEventListener("click", (e) => { if (e.target === $("#look")) openLook(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("#look").hidden) openLook(false); else if (!$("#menu").hidden) toggleMenu(false); } });
     $("#nOk").addEventListener("click", () => { S.accepted = true; store.set("fc_notice_v1", true); $("#notice").hidden = true; setBusy(false); $("#inp").focus(); });
   }
 
@@ -272,6 +329,7 @@
     if (S.accepted) $("#inp").focus({ preventScroll: true });
   }
 
+  loadPref(); applyPref();
   wire();
   A.whenReady(start);
   if ("serviceWorker" in navigator) { window.addEventListener("load", () => { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) { /* yoksay */ } }); }
