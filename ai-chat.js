@@ -130,7 +130,7 @@
 
   const cur = () => (typeof S !== "undefined" && S.ai ? S.ai : null);
   document.addEventListener("click", async (e) => {
-    const A = cur(); if (!A || A.prov === "core" || S.tab !== "ai") return;
+    const A = cur(); if (!A || (A.prov === "core" || A.prov === "fcai") || S.tab !== "ai") return;
     const b = e.target.closest("button"); if (!b) return;
     const prov = A.prov, s = st[prov], lang = A.lang;
     if (b.hasAttribute("data-llm-save")) {
@@ -143,11 +143,11 @@
     }
   });
   document.addEventListener("input", (e) => {
-    const A = cur(); if (!A || A.prov === "core") return; const s = st[A.prov];
+    const A = cur(); if (!A || (A.prov === "core" || A.prov === "fcai")) return; const s = st[A.prov];
     if (e.target.id === "llmKey") s.keyDraft = e.target.value; else if (e.target.id === "llmIn") s.draft = e.target.value; else if (e.target.id === "llmModel") setModel(A.prov, e.target.value.trim());
   });
   document.addEventListener("submit", (e) => {
-    const A = cur(); if (!A || A.prov === "core" || !e.target.matches || !e.target.matches("[data-llm-form]")) return;
+    const A = cur(); if (!A || (A.prov === "core" || A.prov === "fcai") || !e.target.matches || !e.target.matches("[data-llm-form]")) return;
     e.preventDefault(); send(A.prov, document.getElementById("llmIn").value, A.lang);
   });
 

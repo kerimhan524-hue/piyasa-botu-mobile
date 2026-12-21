@@ -54,8 +54,20 @@
 .tabs button{font-size:10.5px}
 
 .ai-prov{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto}
-.ai-prov button{flex:1;min-width:0;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:12px;font:inherit;font-size:12px;min-height:44px;padding:0 4px;cursor:pointer;white-space:nowrap}
+.ai-prov button{flex:1 0 auto;min-width:0;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:12px;font:inherit;font-size:12px;min-height:44px;padding:0 10px;cursor:pointer;white-space:nowrap}
 .ai-prov button.on{background:var(--accent);color:#08121f;border-color:var(--accent);font-weight:600}
 .ai-link{background:none;border:0;color:var(--accent);font:inherit;font-size:13px;min-height:44px;padding:0;cursor:pointer;text-decoration:underline}
 .llm-open{display:inline-block;border:1px solid var(--accent);border-radius:12px;padding:10px 14px;color:var(--accent);text-decoration:none;font-weight:600}
 .llm-key a,.ai-note a{color:var(--accent)}
+
+/* FININTCORE AI paneli (ai-core.js) */
+.fc-chip{display:inline-block;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);margin:0 6px 4px 0}
+[dir=rtl] .fc-chip{margin:0 0 4px 6px}
+.ai-meta{align-self:flex-start;font-size:11.5px;color:var(--muted);margin:-2px 2px 6px}
+.fc-err{font-size:13px;color:#ffb4b4;background:#2a1517;border:1px solid #5a2328;border-radius:10px;padding:8px 10px;margin-bottom:8px;overflow-wrap:anywhere}
+.fc-ctx{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-top:10px;min-height:44px}
+.fc-ctx input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.fc-ok{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--accent);color:#08121f;font:inherit;font-weight:700;cursor:pointer;margin-top:4px}
+.fc-notice ul{margin:6px 0 10px;padding-inline-start:20px;font-size:13.5px}.fc-notice li{margin-bottom:6px}
+.fc-links{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 2px 14px}
+.fc-links a{color:var(--accent);min-height:44px;display:inline-flex;align-items:center}
