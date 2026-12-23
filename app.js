@@ -596,7 +596,7 @@ function viewAnalysis() {
 }
 
 let installEvt = null;
-const APP_VER = "s10";
+const APP_VER = "s11";
 S.fb = { type: "fikir", text: "", status: "", kind: "", last: 0, busy: false };
 function fbCard() {
   const A = window.FININT_AUTH;
