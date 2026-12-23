@@ -1,5 +1,5 @@
 // FININTCORE AI service worker: uygulama kabuğunu önbelleğe alır. Sohbet istekleri (başka adres) buradan geçmez.
-const V = "fc-s3";
+const V = "fc-s4";
 const SHELL = ["./", "app.js", "chat.css", "manifest.webmanifest", "icon-192.png", "icon-512.png", "../auth.js", "../auth-config.js", "../auth.css", "../vendor/supabase.js", "../finintcore.js"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {

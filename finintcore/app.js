@@ -132,6 +132,27 @@
       .replace(/^\s{0,3}#{1,6}\s+/gm, "").replace(/^\s*[-*]\s+/gm, "• ").trim();
   }
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  // ---- küçük arayüz iyileştirmeleri: kopyala, aşağı kaydır, karakter sayacı
+  const UI = { tr: ["Kopyala", "Kopyalandı ✓", "Aşağı git", "kalan"], en: ["Copy", "Copied ✓", "Jump to latest", "left"], ar: ["نسخ", "تم النسخ ✓", "إلى الأسفل", "متبقٍ"] };
+  function copyBtn(text) {
+    const b = el("button", "cp", "⧉ " + UI[S.lang][0]); b.type = "button";
+    b.addEventListener("click", async () => {
+      let ok = false;
+      try { await navigator.clipboard.writeText(clean(text)); ok = true; } catch (e) {
+        try { const t = document.createElement("textarea"); t.value = clean(text); t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); ok = document.execCommand("copy"); t.remove(); } catch (e2) {}
+      }
+      if (ok) { b.textContent = UI[S.lang][1]; setTimeout(() => { b.textContent = "⧉ " + UI[S.lang][0]; }, 1500); }
+    });
+    return b;
+  }
+  function updDown() {
+    const m = $("#msgs"), d = $("#downBtn"); if (!m || !d) return;
+    d.hidden = m.scrollHeight - m.scrollTop - m.clientHeight < 140; d.setAttribute("aria-label", UI[S.lang][2]); d.title = UI[S.lang][2];
+  }
+  function updCount() {
+    const i = $("#inp"), c = $("#cnt"); if (!i || !c) return;
+    const left = 1000 - i.value.length; c.hidden = left > 150; c.textContent = left + " " + UI[S.lang][3];
+  }
   const scrollEnd = () => { const m = $("#msgs"); m.scrollTop = m.scrollHeight; };
 
   // ------------------------------------------------------------------ çizim
@@ -153,8 +174,8 @@
   function render() {
     const box = $("#msgs"); box.textContent = "";
     if (!S.hist.length) { const w = bubble({ role: "assistant", content: tx().welcome }); w.classList.add("welcome"); box.appendChild(w); }
-    S.hist.forEach((m) => { box.appendChild(bubble(m)); const mt = metaOf(m); if (mt) box.appendChild(mt); });
-    scrollEnd();
+    S.hist.forEach((m) => { box.appendChild(bubble(m)); const mt = metaOf(m); if (mt) box.appendChild(mt); if (m.role === "assistant" && m.guard !== "crisis") box.appendChild(copyBtn(m.content)); });
+    scrollEnd(); updDown();
   }
   function renderQuick() {
     const q = $("#quick"); q.textContent = "";
@@ -294,7 +315,7 @@
   }
 
   // ------------------------------------------------------------------ arayüz olayları
-  function autoGrow() { const i = $("#inp"); i.style.height = "auto"; i.style.height = Math.min(140, i.scrollHeight) + "px"; }
+  function autoGrow() { updCount(); const i = $("#inp"); i.style.height = "auto"; i.style.height = Math.min(140, i.scrollHeight) + "px"; }
   function toggleMenu(open) { const m = $("#menu"); const o = open == null ? m.hidden : open; m.hidden = !o; $("#menuBtn").setAttribute("aria-expanded", String(o)); }
   function wire() {
     $("#composer").addEventListener("submit", (e) => { e.preventDefault(); send($("#inp").value); });
@@ -333,4 +354,10 @@
   wire();
   A.whenReady(start);
   if ("serviceWorker" in navigator) { window.addEventListener("load", () => { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) { /* yoksay */ } }); }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const m = $("#msgs"), d = $("#downBtn");
+    if (m) m.addEventListener("scroll", updDown, { passive: true });
+    if (d) d.addEventListener("click", () => { const mm = $("#msgs"); mm.scrollTo({ top: mm.scrollHeight, behavior: "smooth" }); });
+  });
 })();

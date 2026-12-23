@@ -42,9 +42,11 @@ if(p.dens==="tight")d.setAttribute("data-dens","tight")}catch(e){}</script>
 </div>
 <main>
   <div id="msgs" aria-live="polite"></div>
+  <button id="downBtn" type="button" class="down" hidden>↓</button>
   <div id="quick"></div>
   <form id="composer" autocomplete="off">
     <textarea id="inp" rows="1" maxlength="1000" enterkeyhint="send"></textarea>
+    <span id="cnt" class="cnt" hidden></span>
     <button id="send" type="submit" aria-label="Send">➤</button>
   </form>
   <p class="foot" id="tFoot"></p>
