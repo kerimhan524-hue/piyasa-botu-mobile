@@ -6,6 +6,7 @@
   "use strict";
   const C = window.FININT_AUTH_CONFIG || {};
   const BRAND = String(C.brand || "📈 FININT").replace(/[<>&"']/g, "");
+  const CONSENT = String(C.consent || "FININT'in yatırım tavsiyesi vermediğini, içeriğin yalnızca bilgi amaçlı olduğunu kabul ediyorum.").replace(/[<>&"]/g, "");
   const BASE = (() => { try { const cs = document.currentScript; return cs && cs.src ? cs.src.replace(/[^/]*$/, "") : ""; } catch (e) { return ""; } })();
   const enabled = !!(C.supabaseUrl && C.supabaseAnonKey && /^https:\/\/[^/\s]+/i.test(C.supabaseUrl));
   const A = (window.FININT_AUTH = { enabled, pending: enabled, _q: [], client: null, user: null,
@@ -54,7 +55,7 @@
         <div data-ag="signup recovery"><label class="ag-l" for="agPw2">Şifre (tekrar)</label>
           <input id="agPw2" name="password2" type="password" autocomplete="new-password" minlength="8"></div>
         <div class="ag-hp" aria-hidden="true"><label>Web sitesi<input id="agHp" name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
-        <label class="ag-chk" data-ag="signup"><input id="agOk" type="checkbox"><span><a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik ve aydınlatma metnini</a> okudum. FININT'in yatırım tavsiyesi vermediğini, içeriğin yalnızca bilgi amaçlı olduğunu kabul ediyorum.</span></label>
+        <label class="ag-chk" data-ag="signup"><input id="agOk" type="checkbox"><span><a href="${BASE}gizlilik.html" target="_blank" rel="noopener">Gizlilik ve aydınlatma metnini</a> okudum. ${CONSENT}</span></label>
         <div id="agCaptcha" class="ag-cap" data-ag="signin signup recover"></div>
         <button id="agGo" class="ag-go" type="submit"></button>
         <div id="agMsg" class="ag-msg" role="status" aria-live="polite"></div>

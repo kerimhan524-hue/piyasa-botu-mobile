@@ -32,7 +32,7 @@
       expired: "Kiralama süresi doldu", lockedHint: "Bu elemanla devam etmek için yeniden kirala.", intro: (n) => `Merhaba, ben ${n}. Yapay zekâyım. Aşağıdan bir örnek seç ya da ne istediğini yaz.`,
       menuOut: "Çıkış yap", who: (e) => "Giriş yapıldı: " + e, retry: "Tekrar dene", copy: "Kopyala", copied: "Kopyalandı", mine: "Kiralamalar bu cihazda tutulur.",
       nTitle: "Başlamadan önce", nOk: "Anladım, başla",
-      nList: ["Elemanlar yapay zekâdır; insan değildir ve hata yapabilir.", "Yazdıkların yanıt üretmek için bir yapay zekâ sağlayıcısına (Groq, ABD) gönderilir. Şifre, kimlik ve kart bilgisi yazma.", "Sohbet geçmişin yalnızca bu cihazda durur. Çıkış yapınca silinir.", "Kiralama şimdilik ücretsizdir ve bu cihazda tutulur. Elemanlar internete, takvimine ya da hesaplarına bağlanamaz."],
+      nList: ["Elemanlar yapay zekâdır; insan değildir ve hata yapabilir.", "Yazdıkların yanıt üretmek için bir yapay zekâ sağlayıcısına (Groq, ABD) gönderilir. Şifre, kimlik ve kart bilgisi yazma.", "Mikrofonu kullanırsan ses kaydın yazıya çevrilmek için Groq'a gönderilir; biz kaydı saklamayız.", "Sohbet geçmişin yalnızca bu cihazda durur. Çıkış yapınca silinir.", "Kiralama şimdilik ücretsizdir ve bu cihazda tutulur. Elemanlar internete, takvimine ya da hesaplarına bağlanamaz."],
       err: { auth: "Oturumun süresi dolmuş olabilir. Çıkış yapıp yeniden giriş yap.", nofn: "AIWorkers sunucusu henüz kurulmamış. Kurulum adımlarını tamamla.", hourly: (n) => `Saatlik mesaj sınırına ulaştın. Yaklaşık ${n} dakika sonra tekrar dene.`, daily: "Günlük mesaj sınırına ulaştın. Yarın tekrar dene.", quota: "Bugünlük toplam kullanım doldu. Yarın tekrar dene.", busy: "Yapay zekâ servisi şu an yoğun. Biraz sonra tekrar dene.", setup: "Sunucu kurulumu eksik görünüyor. Kurulum adımlarını kontrol et.", noauth: "Giriş doğrulanamadı. Sayfayı yenile.", generic: "Bir sorun oluştu. Tekrar dene.", net: "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene." },
       opt: { auto: "Otomatik" },
     },
@@ -45,7 +45,7 @@
       expired: "Rental has ended", lockedHint: "Rent this worker again to continue.", intro: (n) => `Hi, I'm ${n}, an AI. Pick an example below or tell me what you need.`,
       menuOut: "Sign out", who: (e) => "Signed in: " + e, retry: "Try again", copy: "Copy", copied: "Copied", mine: "Rentals are kept on this device.",
       nTitle: "Before you start", nOk: "Got it, let's go",
-      nList: ["Workers are AI, not people, and can make mistakes.", "What you type is sent to an AI provider (Groq, USA) to produce the reply. Don't type passwords, IDs or card numbers.", "Your chat history stays on this device only. It's deleted when you sign out.", "Renting is free for now and kept on this device. Workers can't reach the internet, your calendar or your accounts."],
+      nList: ["Workers are AI, not people, and can make mistakes.", "What you type is sent to an AI provider (Groq, USA) to produce the reply. Don't type passwords, IDs or card numbers.", "If you use the microphone, your recording is sent to Groq to be turned into text; we don't keep it.", "Your chat history stays on this device only. It's deleted when you sign out.", "Renting is free for now and kept on this device. Workers can't reach the internet, your calendar or your accounts."],
       err: { auth: "Your session may have expired. Sign out and sign in again.", nofn: "The AIWorkers server isn't set up yet. Finish the setup steps.", hourly: (n) => `You've hit the hourly message limit. Try again in about ${n} minutes.`, daily: "You've hit the daily message limit. Try again tomorrow.", quota: "Today's total usage is used up. Try again tomorrow.", busy: "The AI service is busy right now. Try again shortly.", setup: "The server setup looks incomplete. Check the setup steps.", noauth: "Couldn't verify your sign-in. Refresh the page.", generic: "Something went wrong. Try again.", net: "Couldn't connect. Check your internet and try again." },
       opt: { auto: "Auto" },
     },
@@ -58,7 +58,7 @@
       expired: "انتهت مدة الاستئجار", lockedHint: "استأجر هذا الموظف مجددًا للمتابعة.", intro: (n) => `مرحبًا، أنا ${n}، ذكاء اصطناعي. اختر مثالًا أدناه أو اكتب ما تحتاجه.`,
       menuOut: "تسجيل الخروج", who: (e) => "تم تسجيل الدخول: " + e, retry: "حاول مرة أخرى", copy: "نسخ", copied: "تم النسخ", mine: "يتم حفظ الاستئجار على هذا الجهاز.",
       nTitle: "قبل أن تبدأ", nOk: "فهمت، لنبدأ",
-      nList: ["الموظفون ذكاء اصطناعي وليسوا بشرًا وقد يخطئون.", "ما تكتبه يُرسل إلى مزوّد ذكاء اصطناعي (Groq، الولايات المتحدة) لإنتاج الرد. لا تكتب كلمات المرور أو الهويات أو أرقام البطاقات.", "يبقى سجل محادثتك على هذا الجهاز فقط ويُحذف عند تسجيل الخروج.", "الاستئجار مجاني حاليًا ويُحفظ على هذا الجهاز. لا يستطيع الموظفون الوصول إلى الإنترنت أو تقويمك أو حساباتك."],
+      nList: ["الموظفون ذكاء اصطناعي وليسوا بشرًا وقد يخطئون.", "ما تكتبه يُرسل إلى مزوّد ذكاء اصطناعي (Groq، الولايات المتحدة) لإنتاج الرد. لا تكتب كلمات المرور أو الهويات أو أرقام البطاقات.", "إذا استخدمت الميكروفون يُرسل تسجيلك إلى Groq لتحويله إلى نص، ونحن لا نحتفظ بالتسجيل.", "يبقى سجل محادثتك على هذا الجهاز فقط ويُحذف عند تسجيل الخروج.", "الاستئجار مجاني حاليًا ويُحفظ على هذا الجهاز. لا يستطيع الموظفون الوصول إلى الإنترنت أو تقويمك أو حساباتك."],
       err: { auth: "ربما انتهت جلستك. سجّل الخروج ثم الدخول مجددًا.", nofn: "خادم AIWorkers لم يُعدّ بعد. أكمل خطوات الإعداد.", hourly: (n) => `بلغت حد الرسائل في الساعة. حاول بعد حوالي ${n} دقيقة.`, daily: "بلغت حد الرسائل اليومي. حاول غدًا.", quota: "استُهلك الاستخدام الكلي لليوم. حاول غدًا.", busy: "خدمة الذكاء الاصطناعي مشغولة الآن. حاول بعد قليل.", setup: "يبدو أن إعداد الخادم غير مكتمل. راجع خطوات الإعداد.", noauth: "تعذّر التحقق من تسجيل الدخول. حدّث الصفحة.", generic: "حدث خطأ. حاول مرة أخرى.", net: "تعذّر الاتصال. تحقق من الإنترنت وحاول مجددًا." },
       opt: { auto: "تلقائي" },
     },
@@ -100,7 +100,7 @@
   const OPT_KEYS = { planner: ["day", "week"], translator: ["tr", "en", "ar"], writer: ["formal", "friendly", "short"], social: ["instagram", "x", "linkedin", "tiktok"] };
 
   // ------------------------------------------------------------------ durum
-  const S = { lang: "tr", uid: "anon", route: "", rent: {}, hist: [], opt: {}, busy: false, accepted: false };
+  const S = { lang: "tr", uid: "anon", route: "", rent: {}, hist: [], opt: {}, busy: false, accepted: false, voice: "", voiceRun: 0 };
   const tx = () => T[S.lang];
   const wx = (id) => W[id][S.lang];
   const rentKey = () => "aw_rent_" + S.uid;
@@ -190,9 +190,11 @@
       const b1 = el("button", "primary", t.d1), b7 = el("button", "sec", t.d7); b1.type = b7.type = "button";
       b1.addEventListener("click", () => rent(id, 1)); b7.addEventListener("click", () => rent(id, 7)); b.append(b1, b7);
     }
-    $("#send").disabled = S.busy || !S.accepted || !on; $("#inp").disabled = !S.accepted || !on;
+    $("#send").disabled = S.busy || !!S.voice || !S.accepted || !on; $("#inp").disabled = !S.accepted || !on;
+    $("#mic").hidden = !canRecord(); $("#mic").disabled = S.busy || !S.accepted || !on || (!!S.voice && S.voice !== "rec"); $("#mic").setAttribute("aria-label", V[S.lang][S.voice === "rec" ? "stop" : "start"]);
   }
   function openRoom(id) {
+    cancelRec();
     S.route = id; S.hist = store.get(histKey(id), []); if (!Array.isArray(S.hist)) S.hist = [];
     S.opt[id] = store.get("aw_opt_" + id, ""); if (!OPT_KEYS[id].includes(S.opt[id])) S.opt[id] = "";
     $("#home").hidden = true; $("#room").hidden = false;
@@ -200,7 +202,7 @@
     renderRoomHead(); renderOpts(); renderMsgs(); window.scrollTo(0, 0);
     if (active(id) && S.accepted) $("#inp").focus();
   }
-  function openHome() { S.route = ""; $("#room").hidden = true; $("#home").hidden = false; renderHome(); }
+  function openHome() { cancelRec(); S.route = ""; $("#room").hidden = true; $("#home").hidden = false; renderHome(); }
 
   // ------------------------------------------------------------------ sunucu çağrısı
   async function accessToken(force) {
@@ -210,7 +212,9 @@
   }
   async function callFn(payload, token) {
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 45000);
-    try { return await fetch(FN_URL, { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", apikey: CFG.supabaseAnonKey, authorization: "Bearer " + token }, body: JSON.stringify(payload) }); }
+    try { const form = typeof FormData !== "undefined" && payload instanceof FormData, headers = { apikey: CFG.supabaseAnonKey, authorization: "Bearer " + token };
+      if (!form) headers["content-type"] = "application/json";
+      return await fetch(FN_URL, { method: "POST", signal: ctl.signal, headers, body: form ? payload : JSON.stringify(payload) }); }
     finally { clearTimeout(tm); }
   }
   function errText(status, code, ra) {
@@ -233,7 +237,8 @@
   function autoGrow() { const i = $("#inp"); i.style.height = "auto"; i.style.height = Math.min(140, i.scrollHeight) + "px"; }
   async function send(text) {
     text = String(text || "").trim(); const id = S.route;
-    if (!text || S.busy || !S.accepted || !id || !active(id)) return;
+    if (!text || S.busy || S.voice || !S.accepted || !id || !active(id)) return;
+    vstat("");
     S.hist.push({ role: "user", content: text.slice(0, 1500) }); store.set(histKey(id), S.hist.slice(-MAX_HIST));
     $("#inp").value = ""; autoGrow(); renderMsgs(); await ask();
   }
@@ -252,6 +257,63 @@
       else { const h = store.get(histKey(id), []); h.push({ role: "assistant", content: j.reply.slice(0, 6000) }); store.set(histKey(id), h.slice(-MAX_HIST)); }
     } catch (e) { showErr(e && e.name === "AbortError" ? tx().err.busy : tx().err.net, "", true); }
     finally { hideTyping(); setBusy(false); }
+  }
+
+  // ------------------------------------------------------------------ sesle yazdırma (kayıt → Groq Whisper → yazı kutusu)
+  const V = {
+    tr: { start: "Sesle yazdır", stop: "Kaydı bitir", rec: (s) => `Dinliyorum… ${s} sn. Bitirmek için mikrofona tekrar dokun.`, work: "Yazıya çevriliyor…", done: "Yazıya döktüm. Kontrol edip gönder.", denied: "Mikrofon izni verilmedi. Tarayıcı ayarlarından izin ver.", nomic: "Mikrofon açılamadı.", empty: "Ses duyulmadı. Tekrar dene." },
+    en: { start: "Dictate", stop: "Stop recording", rec: (s) => `Listening… ${s}s. Tap the microphone again to finish.`, work: "Turning speech into text…", done: "Done. Check the text, then send.", denied: "Microphone permission was denied. Allow it in your browser settings.", nomic: "Couldn't open the microphone.", empty: "I didn't hear anything. Try again." },
+    ar: { start: "إملاء صوتي", stop: "إنهاء التسجيل", rec: (s) => `أستمع… ${s} ث. المس الميكروفون مرة أخرى للإنهاء.`, work: "يتم تحويل الكلام إلى نص…", done: "تم. راجع النص ثم أرسله.", denied: "لم يُسمح باستخدام الميكروفون. اسمح به من إعدادات المتصفح.", nomic: "تعذّر تشغيل الميكروفون.", empty: "لم أسمع شيئًا. حاول مجددًا." },
+  };
+  const MAX_REC = 60;
+  const canRecord = () => !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  let rec = null; // { recorder, stream, chunks, timer, started, id, cancelled }
+  function vstat(t) { $("#vstat").textContent = t || ""; }
+  function voiceState(v) { S.voice = v; const m = $("#mic"); m.setAttribute("aria-pressed", String(v === "rec")); m.setAttribute("aria-label", V[S.lang][v === "rec" ? "stop" : "start"]); m.title = m.getAttribute("aria-label"); updRoomState(); }
+  function release(r) { clearInterval(r.timer); r.stream.getTracks().forEach((t) => t.stop()); }
+  function cancelRec() {
+    if (rec) { const r = rec; rec = null; r.cancelled = true; try { r.recorder.stop(); } catch (e) { /* yoksay */ } release(r); }
+    S.voiceRun++; vstat(""); if (S.voice) voiceState("");
+  }
+  function stopRec() { if (rec) { try { rec.recorder.stop(); } catch (e) { cancelRec(); } } }
+  async function startRec() {
+    const id = S.route; if (S.voice || S.busy || !S.accepted || !id || !active(id)) return;
+    const run = ++S.voiceRun; voiceState("ask"); vstat("");
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) { if (run === S.voiceRun) { voiceState(""); vstat(e && e.name === "NotAllowedError" ? V[S.lang].denied : V[S.lang].nomic); } return; }
+    if (run !== S.voiceRun) { stream.getTracks().forEach((t) => t.stop()); return; }
+    let recorder;
+    try {
+      const type = ["audio/webm", "audio/mp4", "audio/ogg"].find((t) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
+      recorder = new MediaRecorder(stream, type ? { mimeType: type } : {});
+    } catch (e) { stream.getTracks().forEach((t) => t.stop()); voiceState(""); vstat(V[S.lang].nomic); return; }
+    const r = (rec = { recorder, stream, chunks: [], started: Date.now(), id, run });
+    recorder.ondataavailable = (e) => { if (e.data && e.data.size) r.chunks.push(e.data); };
+    recorder.onstop = () => { if (!r.cancelled) finishRec(r); };
+    recorder.start();
+    voiceState("rec"); vstat(V[S.lang].rec(0));
+    r.timer = setInterval(() => { const s = Math.floor((Date.now() - r.started) / 1000); if (!active(r.id)) return cancelRec(); vstat(V[S.lang].rec(s)); if (s >= MAX_REC) stopRec(); }, 500);
+  }
+  async function finishRec(r) {
+    rec = null; release(r);
+    const type = (r.recorder.mimeType || (r.chunks[0] && r.chunks[0].type) || "audio/webm").split(";")[0];
+    const blob = new Blob(r.chunks, { type });
+    if (Date.now() - r.started < 700 || blob.size < 1000) { voiceState(""); vstat(V[S.lang].empty); return; }
+    voiceState("work"); vstat(V[S.lang].work);
+    const mine = () => r.run === S.voiceRun && S.route === r.id;
+    try {
+      const body = () => { const f = new FormData(); f.append("audio", blob, "kayit." + (type.split("/")[1] || "webm")); return f; };
+      let token = await accessToken(false), res = await callFn(body(), token);
+      if (res.status === 401) { token = await accessToken(true); if (token) res = await callFn(body(), token); }
+      let j = null; try { j = await res.json(); } catch (e) { /* gövde yok */ }
+      if (!mine()) return;
+      if (!res.ok) { vstat(j && j.error === "ses_yok" ? V[S.lang].empty : errText(res.status, j && j.error, res.headers.get("retry-after"))); return; }
+      const text = String((j && j.text) || "").trim();
+      if (!text) { vstat(V[S.lang].empty); return; }
+      const i = $("#inp"); i.value = (i.value.trim() ? i.value.trim() + " " : "") + text; i.value = i.value.slice(0, 1500); autoGrow(); vstat(V[S.lang].done);
+    } catch (e) { if (mine()) vstat(e && e.name === "AbortError" ? tx().err.busy : tx().err.net); }
+    finally { if (r.run === S.voiceRun) voiceState(""); }
   }
 
   // ------------------------------------------------------------------ dil, yönlendirme, başlangıç
@@ -274,17 +336,19 @@
     try { S.uid = (A.user && A.user.id ? String(A.user.id) : "anon").replace(/[^a-z0-9]/gi, "").slice(0, 8) || "anon"; } catch (e) { S.uid = "anon"; }
     const saved = store.get("aw_lang", ""); S.lang = T[saved] ? saved : (/^ar/i.test(navigator.language || "") ? "ar" : /^tr/i.test(navigator.language || "") ? "tr" : "en");
     S.rent = store.get(rentKey(), {}); if (!S.rent || typeof S.rent !== "object") S.rent = {};
-    S.accepted = store.get("aw_notice_v1", false) === true;
+    S.accepted = store.get("aw_notice_v2", false) === true;
     document.querySelectorAll("#langs button").forEach((b) => b.addEventListener("click", () => { S.lang = b.dataset.l; store.set("aw_lang", S.lang); applyLang(); renderAll(); }));
     $("#menuBtn").addEventListener("click", (e) => { e.stopPropagation(); toggleMenu($("#menu").hidden); });
     document.addEventListener("click", (e) => { if (!$("#menu").hidden && !$("#menu").contains(e.target)) toggleMenu(false); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggleMenu(false); });
     $("#outBtn").addEventListener("click", () => { toggleMenu(false); if (A.signOut) A.signOut(); });
+    $("#mic").addEventListener("click", () => { if (S.voice === "rec") stopRec(); else startRec(); });
+    document.addEventListener("visibilitychange", () => { if (document.hidden && S.voice === "rec") stopRec(); });
     $("#clearBtn").addEventListener("click", () => { if (!S.route || !confirm(tx().confirmClear)) return; S.hist = []; store.set(histKey(S.route), []); renderMsgs(); });
     $("#composer").addEventListener("submit", (e) => { e.preventDefault(); send($("#inp").value); });
     $("#inp").addEventListener("input", autoGrow);
     $("#inp").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(hover:hover)").matches) { e.preventDefault(); send($("#inp").value); } });
-    $("#nOk").addEventListener("click", () => { S.accepted = true; store.set("aw_notice_v1", true); $("#notice").hidden = true; updRoomState(); if (S.route && active(S.route)) $("#inp").focus(); });
+    $("#nOk").addEventListener("click", () => { S.accepted = true; store.set("aw_notice_v2", true); $("#notice").hidden = true; updRoomState(); if (S.route && active(S.route)) $("#inp").focus(); });
     window.addEventListener("hashchange", route);
     applyLang(); $("#notice").hidden = S.accepted; route();
     setInterval(tick, 30000);

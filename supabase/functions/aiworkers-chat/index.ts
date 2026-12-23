@@ -173,6 +173,64 @@ async function askGroq(messages) {
   return saw429 ? { ...last, retryAfter: saw429 } : last;
 }
 
+// ------------------------------------------------------------------ ses → yazı (Groq Whisper). Ses kaydı saklanmaz.
+const MAX_AUDIO = 5 * 1024 * 1024;
+const STT_MODEL = ENV("GROQ_STT_MODEL") || "whisper-large-v3-turbo";
+const AUDIO_EXT = { "audio/webm": "webm", "audio/mp4": "mp4", "audio/m4a": "m4a", "audio/x-m4a": "m4a", "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/wav": "wav" };
+
+async function transcribe(file, ext) {
+  const key = ENV("GROQ_API_KEY");
+  if (!key) return { error: "groq_anahtar_yok", status: 500 };
+  const form = new FormData();
+  form.append("file", file, "kayit." + ext);
+  form.append("model", STT_MODEL);
+  form.append("response_format", "verbose_json");
+  form.append("temperature", "0");
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const r = await fetch(GROQ_BASE + "/audio/transcriptions", { method: "POST", headers: { Authorization: "Bearer " + key }, body: form, signal: ctl.signal });
+    if (r.status === 401 || r.status === 403) return { error: "groq_anahtar_gecersiz", status: 500 };
+    if (r.status === 429) return { error: "groq_yogun", status: 503, retryAfter: r.headers.get("retry-after") || "30" };
+    if (!r.ok) return { error: "groq_hata", status: 502 };
+    const j = await r.json().catch(() => null);
+    if (!j || typeof j.text !== "string") return { error: "groq_bos", status: 502 };
+    const seg = Array.isArray(j.segments) ? j.segments : [];
+    const silent = seg.length > 0 && seg.every((s) => s.no_speech_prob > 0.6 && s.avg_logprob < -0.5);
+    const text = silent ? "" : j.text.trim();
+    return text ? { text } : { error: "ses_yok", status: 422 };
+  } catch (_) { return { error: "groq_ulasilamadi", status: 502 }; } finally { clearTimeout(timer); }
+}
+
+// kullanım limiti (tablo yoksa kapalı kalır: maliyet kontrolü). Ses çevirisi de bir kullanım sayılır.
+async function takeQuota(req, userId) {
+  const secret = pickKey("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
+  try {
+    const now = Date.now(), iso = (ms) => new Date(now - ms).toISOString();
+    const [h, d, g] = await Promise.all([countSince(secret, userId, iso(3600000)), countSince(secret, userId, iso(86400000)), countSince(secret, null, iso(86400000))]);
+    if (g >= LIMIT_GLOBAL_DAY) return { res: reply(req, 503, { error: "gunluk_kota" }) };
+    if (h >= LIMIT_HOUR) return { res: reply(req, 429, { error: "saatlik_limit", limit: LIMIT_HOUR }, { "Retry-After": "600" }) };
+    if (d >= LIMIT_DAY) return { res: reply(req, 429, { error: "gunluk_limit", limit: LIMIT_DAY }, { "Retry-After": "3600" }) };
+    await recordUse(secret, userId);
+    if (Math.random() < 0.05) cleanOld(secret, userId);
+    return { left: Math.max(0, LIMIT_HOUR - h - 1) };
+  } catch (e) { return { res: reply(req, 500, { error: e && e.message === "tablo_yok" ? "kurulum_eksik" : "limit_servisi" }) }; }
+}
+
+async function handleAudio(req, userId) {
+  if (Number(req.headers.get("content-length") || 0) > MAX_AUDIO + 4096) return reply(req, 413, { error: "cok_buyuk" });
+  let file = null;
+  try { file = (await req.formData()).get("audio"); } catch (_) { return reply(req, 400, { error: "gecersiz_istek" }); }
+  if (!file || typeof file === "string") return reply(req, 400, { error: "gecersiz_istek" });
+  if (file.size > MAX_AUDIO) return reply(req, 413, { error: "cok_buyuk" });
+  const ext = AUDIO_EXT[String(file.type).split(";")[0]];
+  if (!ext || file.size < 1000) return reply(req, 400, { error: "gecersiz_istek" });
+  const q = await takeQuota(req, userId);
+  if (q.res) return q.res;
+  const t = await transcribe(file, ext);
+  if (t.error) return reply(req, t.status, { error: t.error }, t.retryAfter ? { "Retry-After": String(t.retryAfter) } : {});
+  return reply(req, 200, { text: t.text.slice(0, 1500), left: q.left });
+}
+
 // ------------------------------------------------------------------ ana işleyici
 async function handle(req) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
@@ -184,6 +242,8 @@ async function handle(req) {
   let user = null;
   try { user = await verifyUser(req, token[1]); } catch (_) { return reply(req, 502, { error: "kimlik_servisi" }); }
   if (!user) return reply(req, 401, { error: "giris_gerekli" });
+
+  if ((req.headers.get("content-type") || "").startsWith("multipart/form-data")) return handleAudio(req, user.id);
 
   let body = null;
   try { const txt = await req.text(); if (txt.length > 40000) return reply(req, 413, { error: "cok_buyuk" }); body = JSON.parse(txt); } catch (_) { return reply(req, 400, { error: "gecersiz_istek" }); }
@@ -207,19 +267,8 @@ async function handle(req) {
   const cl = crisisLang(lastUser, ui);
   if (cl) return reply(req, 200, { reply: CRISIS[hasArabic(lastUser) ? "ar" : cl], guard: "crisis", model: null });
 
-  // kullanım limiti (tablo yoksa kapalı kalır: maliyet kontrolü)
-  const secret = pickKey("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
-  let usedHour = 0;
-  try {
-    const now = Date.now(), iso = (ms) => new Date(now - ms).toISOString();
-    const [h, d, g] = await Promise.all([countSince(secret, user.id, iso(3600000)), countSince(secret, user.id, iso(86400000)), countSince(secret, null, iso(86400000))]);
-    if (g >= LIMIT_GLOBAL_DAY) return reply(req, 503, { error: "gunluk_kota" });
-    if (h >= LIMIT_HOUR) return reply(req, 429, { error: "saatlik_limit", limit: LIMIT_HOUR }, { "Retry-After": "600" });
-    if (d >= LIMIT_DAY) return reply(req, 429, { error: "gunluk_limit", limit: LIMIT_DAY }, { "Retry-After": "3600" });
-    usedHour = h + 1;
-    await recordUse(secret, user.id);
-    if (Math.random() < 0.05) cleanOld(secret, user.id);
-  } catch (e) { return reply(req, 500, { error: e && e.message === "tablo_yok" ? "kurulum_eksik" : "limit_servisi" }); }
+  const q = await takeQuota(req, user.id);
+  if (q.res) return q.res;
 
   const system = COMMON + "\n\n" + worker.prompt + (optLine ? "\n\n" + optLine : "") + `\n\nUI language of the app: ${ui === "tr" ? "Turkish" : ui === "ar" ? "Arabic" : "English"} (use it when the user's own language is unclear).`;
   const history = clean.slice(-13).map((m) => ({ role: m.role, content: m.content }));
@@ -230,7 +279,7 @@ async function handle(req) {
   }
   const text = tidy(g.text);
   if (!text) return reply(req, 502, { error: "groq_bos" });
-  return reply(req, 200, { reply: text.slice(0, 6000), guard: "ok", model: g.model, left: Math.max(0, LIMIT_HOUR - usedHour) });
+  return reply(req, 200, { reply: text.slice(0, 6000), guard: "ok", model: g.model, left: q.left });
 }
 
 Deno.serve(async (req) => { try { return await handle(req); } catch (_) { return reply(req, 500, { error: "sunucu_hatasi" }); } });

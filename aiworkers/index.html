@@ -24,8 +24,6 @@
 </header>
 <div id="menu" class="menu" hidden>
   <p class="who" id="who"></p>
-  <a id="mFinint" href="../">FININT</a>
-  <a id="mCore" href="../finintcore/">FININTCORE AI</a>
   <button type="button" id="outBtn"></button>
 </div>
 
@@ -51,8 +49,10 @@
     <div id="locked" class="locked" hidden><span id="lockedT"></span><div id="lockedB"></div></div>
     <form id="composer" autocomplete="off">
       <textarea id="inp" rows="1" maxlength="1500" enterkeyhint="send"></textarea>
+      <button id="mic" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <button id="send" type="submit" aria-label="Send">➤</button>
     </form>
+    <p class="vstat" id="vstat" role="status"></p>
     <p class="foot" id="rFoot"></p>
   </section>
 </main>
@@ -66,7 +66,7 @@
 </div>
 
 <script src="../auth-config.js"></script>
-<script>window.FININT_AUTH_CONFIG = window.FININT_AUTH_CONFIG || {}; window.FININT_AUTH_CONFIG.brand = "AIWorkers";</script>
+<script>window.FININT_AUTH_CONFIG = window.FININT_AUTH_CONFIG || {}; window.FININT_AUTH_CONFIG.brand = "AIWorkers"; window.FININT_AUTH_CONFIG.consent = "AIWorkers elemanlarının yapay zekâ olduğunu ve hata yapabileceğini kabul ediyorum.";</script>
 <script src="../auth.js"></script>
 <script src="app.js"></script>
 </body>
