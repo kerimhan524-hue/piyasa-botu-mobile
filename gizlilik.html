@@ -15,6 +15,7 @@
 <li><b>Hesap verileri:</b> E-posta adresin ve şifren (şifre, hizmet sağlayıcıda özetlenmiş/şifrelenmiş biçimde saklanır; biz düz halini görmeyiz), hesabın oluşturulma ve oturum zamanları.</li>
 <li><b>Bot doğrulaması:</b> Kayıt ve girişte Cloudflare Turnstile, otomatik hesap açmayı önlemek için tarayıcı ve bağlantı bilgilerini değerlendirebilir.</li>
 <li><b>Geri bildirim:</b> "Fikir / hata bildir" ile gönderdiğin mesaj, türü, uygulama sürümü, bulunduğun sekme ve hesap kimliğinle birlikte Supabase'de saklanır; yalnızca hizmet sağlayıcı görebilir. Mesajına şifre veya kişisel veri yazma.</li>
+<li><b>AIWorkers (yapay zekâ elemanları):</b> Elemanlarla yazdığın mesajlar, yanıt üretilmesi için Supabase sunucu fonksiyonumuz üzerinden Groq'a (ABD) gönderilir. Mesaj içeriğini sunucuda saklamayız; yalnızca kullanım sınırı için "hangi hesap, ne zaman" kaydı tutulur. Sohbet geçmişin ve kiralama bilgin yalnızca bu cihazda durur; çıkış yapınca sohbet geçmişi silinir. Şifre, kimlik ve kart bilgisi yazma.</li>
 <li><b>FININTCORE AI sohbeti (ayrı uygulama ve FININT'in ✨ AI sekmesindeki "FININTCORE AI" paneli):</b> Yazdığın mesajlar, yanıt üretilmesi için Supabase sunucu fonksiyonumuz üzerinden Groq'a (Amerika Birleşik Devletleri'nde işlenir) gönderilir. İsteğe bağlı olarak FININT'in herkese açık piyasa verisinden türetilen kısa bir sayısal özet de eklenir. Mesaj içeriğini biz saklamayız; sohbet geçmişi yalnızca cihazında durur ve "Sohbeti sil" veya çıkış yapmakla silinir. Kötüye kullanımı sınırlamak için yalnızca hesap kimliğin ve istek zamanın (içerik olmadan) Supabase'de sayılır. Groq, hizmet güvenliği için girdi ve çıktıları geçici olarak (en fazla yaklaşık 30 gün) kaydedebilir; şifre, kart, kimlik gibi hassas bilgi yazma. Sohbetteki "ruh hali" bilgisi yalnızca o konuşma için tahmin edilir; kaydedilmez ve sağlık değerlendirmesi değildir. FININTCORE AI bir yapay zekâdır, insan değildir ve yatırım tavsiyesi vermez.</li>
 <li><b>Cihazında saklananlar:</b> Oturum bilgisi, tercihlerin ve (kullanırsan) harici yapay zekâ sağlayıcıları için girdiğin API anahtarların yalnızca tarayıcının yerel depolamasında durur; bize gönderilmez. Çıkış yaptığında bu anahtarlar silinir.</li>
 </ul>
@@ -22,7 +23,7 @@
 <h2>3. Hangi hizmet sağlayıcılar kullanılır?</h2>
 <ul>
 <li><b>Supabase:</b> Hesap ve oturum yönetimi; FININTCORE AI sohbet isteklerini ileten sunucu fonksiyonu ve kullanım sayacı.</li>
-<li><b>Groq:</b> FININTCORE AI yanıtlarını üreten yapay zekâ servisi (ABD).</li>
+<li><b>Groq:</b> FININTCORE AI ve AIWorkers yanıtlarını üreten yapay zekâ servisi (ABD).</li>
 <li><b>Cloudflare Turnstile:</b> Bot doğrulaması.</li>
 <li><b>GitHub Pages / GitHub:</b> Uygulamanın barındırılması ve piyasa verisi dosyalarının üretilmesi.</li>
 <li><b>Google (favicon servisi):</b> Şirket simgeleri açıkken, simgeler Google'dan yüklenir; Ayarlar'dan kapatabilirsin.</li>

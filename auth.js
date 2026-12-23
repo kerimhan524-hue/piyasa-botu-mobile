@@ -15,7 +15,7 @@
   if (!enabled) return;
   document.body.classList.add("locked"); // giriş doğrulanana kadar uygulama görünmez
 
-  const KEYS_TO_WIPE = /^(finint_(key|model)_|fc_)/;
+  const KEYS_TO_WIPE = /^(finint_(key|model)_|fc_|aw_h_)/;
   function wipe() { try { Object.keys(localStorage).filter((k) => KEYS_TO_WIPE.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* yoksay */ } }
 
   const MSG = {

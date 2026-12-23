@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f5f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1311" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Günlük işler için yapay zekâ elemanları. Bir gün ya da bir hafta kirala.">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="../auth.css">
+<link rel="stylesheet" href="style.css">
+<title>AIWorkers</title>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/" id="brand" aria-label="AIWorkers"><span class="mark" aria-hidden="true"></span><span>AIWorkers</span></a>
+  <div class="tools">
+    <div class="langs" id="langs" role="group" aria-label="Language">
+      <button type="button" data-l="tr">TR</button><button type="button" data-l="en">EN</button><button type="button" data-l="ar">عربي</button>
+    </div>
+    <button id="menuBtn" type="button" class="icon" aria-label="Menu" aria-expanded="false">⋯</button>
+  </div>
+</header>
+<div id="menu" class="menu" hidden>
+  <p class="who" id="who"></p>
+  <a id="mFinint" href="../">FININT</a>
+  <a id="mCore" href="../finintcore/">FININTCORE AI</a>
+  <button type="button" id="outBtn"></button>
+</div>
+
+<main id="app" tabindex="-1">
+  <section id="home">
+    <div class="hero">
+      <h1 id="hTitle"></h1>
+      <p id="hSub"></p>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="fine" id="hFine"></p>
+  </section>
+
+  <section id="room" hidden>
+    <div class="roomtop">
+      <a class="back" href="#/" id="back"></a>
+      <div class="rt-id"><span class="badge sm" id="rBadge"></span><div><b id="rName"></b><span id="rTime" class="time"></span></div></div>
+      <button type="button" class="ghost" id="clearBtn"></button>
+    </div>
+    <div class="opts" id="opts" role="group"></div>
+    <div id="msgs" aria-live="polite"></div>
+    <div id="starters"></div>
+    <div id="locked" class="locked" hidden><span id="lockedT"></span><div id="lockedB"></div></div>
+    <form id="composer" autocomplete="off">
+      <textarea id="inp" rows="1" maxlength="1500" enterkeyhint="send"></textarea>
+      <button id="send" type="submit" aria-label="Send">➤</button>
+    </form>
+    <p class="foot" id="rFoot"></p>
+  </section>
+</main>
+
+<div id="notice" class="scrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="nTitle">
+    <h2 id="nTitle"></h2>
+    <ul id="nList"></ul>
+    <button type="button" class="primary" id="nOk"></button>
+  </div>
+</div>
+
+<script src="../auth-config.js"></script>
+<script>window.FININT_AUTH_CONFIG = window.FININT_AUTH_CONFIG || {}; window.FININT_AUTH_CONFIG.brand = "AIWorkers";</script>
+<script src="../auth.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

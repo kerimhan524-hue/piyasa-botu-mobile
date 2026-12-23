@@ -1,0 +1,293 @@
+/* AIWorkers — 4 yapay zekâ elemanı, günlük/haftalık kiralama sayacı (ücretsiz sürüm), sohbet.
+   Kimlik: FININT ile aynı üyelik (../auth.js). Yanıtlar: Supabase fonksiyonu "aiworkers-chat" üzerinden Groq.
+   Kiralama bilgisi bu cihazda tutulur (ücretsiz sürüm); sohbet geçmişi yalnızca bu cihazda durur. */
+(function () {
+  "use strict";
+  const A = window.FININT_AUTH || { enabled: false, whenReady: (f) => f() };
+  const CFG = window.FININT_AUTH_CONFIG || {};
+  const FN_URL = (CFG.supabaseUrl || "").replace(/\/+$/, "") + "/functions/v1/aiworkers-chat";
+  const DAY = 86400000, MAX_RENT = 30 * DAY, MAX_HIST = 40, SEND_WINDOW = 12;
+  const $ = (s) => document.querySelector(s);
+  const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* depolama yoksa bellekte devam */ } },
+  };
+
+  // ------------------------------------------------------------------ metinler
+  const ICON = {
+    planner: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    translator: '<svg viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg>',
+    writer: '<svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg>',
+    social: '<svg viewBox="0 0 24 24"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></svg>',
+  };
+  const ORDER = ["planner", "translator", "writer", "social"];
+  const T = {
+    tr: {
+      dir: "ltr", hTitle: "Günlük işlerin için yapay zekâ elemanları", hSub: "Bir gün ya da bir hafta kirala, işi ona bırak. Şu an tamamen ücretsiz.",
+      hFine: "Elemanlar yapay zekâdır, insan değildir ve hata yapabilir. Önemli metinleri ve kararları göndermeden önce kendin kontrol et.",
+      free: "Ücretsiz", rentable: "Kiralık", working: "Çalışıyor", d1: "1 gün kirala", d7: "1 hafta kirala", open: "Sohbete başla", plus1: "+1 gün", plus7: "+1 hafta", extend: "Süreyi uzat",
+      left: (ms) => { const m = Math.max(1, Math.ceil(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60; return (d ? `${d} gün ${h} sa` : h ? `${h} sa ${mm} dk` : `${mm} dk`) + " kaldı"; },
+      back: "‹ Elemanlar", clear: "Temizle", confirmClear: "Bu sohbetin geçmişi bu cihazdan silinsin mi?", ph: "Bir şey yaz…", foot: "Yapay zekâ hata yapabilir. Önemli şeyleri kontrol et.",
+      expired: "Kiralama süresi doldu", lockedHint: "Bu elemanla devam etmek için yeniden kirala.", intro: (n) => `Merhaba, ben ${n}. Yapay zekâyım. Aşağıdan bir örnek seç ya da ne istediğini yaz.`,
+      menuOut: "Çıkış yap", who: (e) => "Giriş yapıldı: " + e, retry: "Tekrar dene", copy: "Kopyala", copied: "Kopyalandı", mine: "Kiralamalar bu cihazda tutulur.",
+      nTitle: "Başlamadan önce", nOk: "Anladım, başla",
+      nList: ["Elemanlar yapay zekâdır; insan değildir ve hata yapabilir.", "Yazdıkların yanıt üretmek için bir yapay zekâ sağlayıcısına (Groq, ABD) gönderilir. Şifre, kimlik ve kart bilgisi yazma.", "Sohbet geçmişin yalnızca bu cihazda durur. Çıkış yapınca silinir.", "Kiralama şimdilik ücretsizdir ve bu cihazda tutulur. Elemanlar internete, takvimine ya da hesaplarına bağlanamaz."],
+      err: { auth: "Oturumun süresi dolmuş olabilir. Çıkış yapıp yeniden giriş yap.", nofn: "AIWorkers sunucusu henüz kurulmamış. Kurulum adımlarını tamamla.", hourly: (n) => `Saatlik mesaj sınırına ulaştın. Yaklaşık ${n} dakika sonra tekrar dene.`, daily: "Günlük mesaj sınırına ulaştın. Yarın tekrar dene.", quota: "Bugünlük toplam kullanım doldu. Yarın tekrar dene.", busy: "Yapay zekâ servisi şu an yoğun. Biraz sonra tekrar dene.", setup: "Sunucu kurulumu eksik görünüyor. Kurulum adımlarını kontrol et.", noauth: "Giriş doğrulanamadı. Sayfayı yenile.", generic: "Bir sorun oluştu. Tekrar dene.", net: "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene." },
+      opt: { auto: "Otomatik" },
+    },
+    en: {
+      dir: "ltr", hTitle: "AI workers for your everyday tasks", hSub: "Rent one for a day or a week and hand the task over. Completely free for now.",
+      hFine: "Workers are AI, not people, and can make mistakes. Check important texts and decisions yourself before using them.",
+      free: "Free", rentable: "Available", working: "Working", d1: "Rent for 1 day", d7: "Rent for 1 week", open: "Start chatting", plus1: "+1 day", plus7: "+1 week", extend: "Extend",
+      left: (ms) => { const m = Math.max(1, Math.ceil(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60; return (d ? `${d}d ${h}h` : h ? `${h}h ${mm}m` : `${mm}m`) + " left"; },
+      back: "‹ Workers", clear: "Clear", confirmClear: "Delete this chat's history from this device?", ph: "Type something…", foot: "AI can make mistakes. Check what matters.",
+      expired: "Rental has ended", lockedHint: "Rent this worker again to continue.", intro: (n) => `Hi, I'm ${n}, an AI. Pick an example below or tell me what you need.`,
+      menuOut: "Sign out", who: (e) => "Signed in: " + e, retry: "Try again", copy: "Copy", copied: "Copied", mine: "Rentals are kept on this device.",
+      nTitle: "Before you start", nOk: "Got it, let's go",
+      nList: ["Workers are AI, not people, and can make mistakes.", "What you type is sent to an AI provider (Groq, USA) to produce the reply. Don't type passwords, IDs or card numbers.", "Your chat history stays on this device only. It's deleted when you sign out.", "Renting is free for now and kept on this device. Workers can't reach the internet, your calendar or your accounts."],
+      err: { auth: "Your session may have expired. Sign out and sign in again.", nofn: "The AIWorkers server isn't set up yet. Finish the setup steps.", hourly: (n) => `You've hit the hourly message limit. Try again in about ${n} minutes.`, daily: "You've hit the daily message limit. Try again tomorrow.", quota: "Today's total usage is used up. Try again tomorrow.", busy: "The AI service is busy right now. Try again shortly.", setup: "The server setup looks incomplete. Check the setup steps.", noauth: "Couldn't verify your sign-in. Refresh the page.", generic: "Something went wrong. Try again.", net: "Couldn't connect. Check your internet and try again." },
+      opt: { auto: "Auto" },
+    },
+    ar: {
+      dir: "rtl", hTitle: "موظفو ذكاء اصطناعي لمهامك اليومية", hSub: "استأجر موظفًا ليوم أو أسبوع واترك المهمة له. مجاني تمامًا حاليًا.",
+      hFine: "الموظفون ذكاء اصطناعي وليسوا بشرًا وقد يخطئون. راجع النصوص والقرارات المهمة بنفسك قبل استخدامها.",
+      free: "مجاني", rentable: "متاح", working: "يعمل", d1: "استئجار ليوم", d7: "استئجار لأسبوع", open: "ابدأ المحادثة", plus1: "+ يوم", plus7: "+ أسبوع", extend: "تمديد",
+      left: (ms) => { const m = Math.max(1, Math.ceil(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60; return "متبقٍ " + (d ? `${d} يوم ${h} س` : h ? `${h} س ${mm} د` : `${mm} د`); },
+      back: "‹ الموظفون", clear: "مسح", confirmClear: "هل تريد حذف سجل هذه المحادثة من هذا الجهاز؟", ph: "اكتب شيئًا…", foot: "قد يخطئ الذكاء الاصطناعي. راجع الأمور المهمة.",
+      expired: "انتهت مدة الاستئجار", lockedHint: "استأجر هذا الموظف مجددًا للمتابعة.", intro: (n) => `مرحبًا، أنا ${n}، ذكاء اصطناعي. اختر مثالًا أدناه أو اكتب ما تحتاجه.`,
+      menuOut: "تسجيل الخروج", who: (e) => "تم تسجيل الدخول: " + e, retry: "حاول مرة أخرى", copy: "نسخ", copied: "تم النسخ", mine: "يتم حفظ الاستئجار على هذا الجهاز.",
+      nTitle: "قبل أن تبدأ", nOk: "فهمت، لنبدأ",
+      nList: ["الموظفون ذكاء اصطناعي وليسوا بشرًا وقد يخطئون.", "ما تكتبه يُرسل إلى مزوّد ذكاء اصطناعي (Groq، الولايات المتحدة) لإنتاج الرد. لا تكتب كلمات المرور أو الهويات أو أرقام البطاقات.", "يبقى سجل محادثتك على هذا الجهاز فقط ويُحذف عند تسجيل الخروج.", "الاستئجار مجاني حاليًا ويُحفظ على هذا الجهاز. لا يستطيع الموظفون الوصول إلى الإنترنت أو تقويمك أو حساباتك."],
+      err: { auth: "ربما انتهت جلستك. سجّل الخروج ثم الدخول مجددًا.", nofn: "خادم AIWorkers لم يُعدّ بعد. أكمل خطوات الإعداد.", hourly: (n) => `بلغت حد الرسائل في الساعة. حاول بعد حوالي ${n} دقيقة.`, daily: "بلغت حد الرسائل اليومي. حاول غدًا.", quota: "استُهلك الاستخدام الكلي لليوم. حاول غدًا.", busy: "خدمة الذكاء الاصطناعي مشغولة الآن. حاول بعد قليل.", setup: "يبدو أن إعداد الخادم غير مكتمل. راجع خطوات الإعداد.", noauth: "تعذّر التحقق من تسجيل الدخول. حدّث الصفحة.", generic: "حدث خطأ. حاول مرة أخرى.", net: "تعذّر الاتصال. تحقق من الإنترنت وحاول مجددًا." },
+      opt: { auto: "تلقائي" },
+    },
+  };
+  const W = {
+    planner: {
+      tr: { name: "Günlük Planlayıcı", job: "Dağınık işlerini saat saat, gerçekçi bir plana çevirir.", ex: ["Bugün 5 işim var, plan yap", "Haftalık yemek ve alışveriş listesi hazırla"],
+        starters: ["Bugün şunları yapmam lazım: rapor, market, spor, 3 telefon. Plan yap.", "Bu hafta için dengeli bir çalışma ve dinlenme programı hazırla.", "4 kişilik haftalık yemek listesi ve alışveriş listesi çıkar."], opts: { day: "Bugün", week: "Bu hafta" } },
+      en: { name: "Daily Planner", job: "Turns a messy to-do list into a realistic plan.", ex: ["I have 5 tasks today, plan it", "Weekly meal and shopping list"],
+        starters: ["Today I need to do: a report, groceries, the gym, 3 phone calls. Plan my day.", "Make a balanced work and rest schedule for this week.", "Plan a week of dinners for 4 people with a shopping list."], opts: { day: "Today", week: "This week" } },
+      ar: { name: "المخطِّط اليومي", job: "يحوّل قائمة مهامك المبعثرة إلى خطة واقعية.", ex: ["لدي ٥ مهام اليوم، رتّبها", "قائمة وجبات ومشتريات أسبوعية"],
+        starters: ["أحتاج اليوم إلى: تقرير، تسوّق، رياضة، ٣ مكالمات. ضع لي خطة.", "ضع لي جدولًا متوازنًا للعمل والراحة لهذا الأسبوع.", "اقترح وجبات عشاء لأسبوع لأربعة أشخاص مع قائمة مشتريات."], opts: { day: "اليوم", week: "هذا الأسبوع" } },
+    },
+    translator: {
+      tr: { name: "Çevirmen", job: "Türkçe, İngilizce ve Arapça arasında anlamı ve tonu koruyarak çevirir.", ex: ["Bu e-postayı İngilizceye çevir", "Mesajımı daha resmî bir dille Arapçaya çevir"],
+        starters: ["Merhaba, yarınki toplantıyı saat 15:00'e alabilir miyiz?", "Thank you for your quick reply. I'll send the documents by Friday.", "شكرًا لك على مساعدتك، أقدّر وقتك كثيرًا."], opts: { tr: "Türkçe", en: "İngilizce", ar: "Arapça" } },
+      en: { name: "Translator", job: "Translates between Turkish, English and Arabic, keeping meaning and tone.", ex: ["Translate this email into Turkish", "Make my message more formal in Arabic"],
+        starters: ["Hello, could we move tomorrow's meeting to 3 PM?", "Merhaba, belgeleri cuma gününe kadar göndereceğim.", "شكرًا لك على مساعدتك، أقدّر وقتك كثيرًا."], opts: { tr: "Turkish", en: "English", ar: "Arabic" } },
+      ar: { name: "المترجم", job: "يترجم بين التركية والإنجليزية والعربية مع الحفاظ على المعنى والنبرة.", ex: ["ترجم هذا البريد إلى التركية", "ترجم رسالتي إلى الإنجليزية بأسلوب رسمي"],
+        starters: ["Merhaba, yarınki toplantıyı saat 15:00'e alabilir miyiz?", "Thank you for your quick reply. I'll send the documents by Friday.", "هل يمكننا تأجيل الاجتماع إلى الساعة الثالثة؟"], opts: { tr: "التركية", en: "الإنجليزية", ar: "العربية" } },
+    },
+    writer: {
+      tr: { name: "Yazı Asistanı", job: "E-posta, dilekçe ve mesajlarını yazar, taslaklarını düzeltir.", ex: ["Kiracıya nazik bir hatırlatma e-postası yaz", "Bu metnin yazım hatalarını düzelt"],
+        starters: ["İş başvurusu için kısa ve samimi bir ön yazı yaz.", "Toplantıyı ertelemek için nazik bir e-posta yaz.", "Şu metni düzelt ve akıcı hâle getir: "], opts: { formal: "Resmî", friendly: "Samimi", short: "Kısa" } },
+      en: { name: "Writing Assistant", job: "Writes emails, letters and messages, and polishes your drafts.", ex: ["Write a polite rent reminder email", "Fix the spelling in this text"],
+        starters: ["Write a short, warm cover letter for a job application.", "Write a polite email asking to postpone a meeting.", "Fix and smooth out this text: "], opts: { formal: "Formal", friendly: "Friendly", short: "Short" } },
+      ar: { name: "مساعد الكتابة", job: "يكتب رسائلك وبريدك الإلكتروني ويحسّن مسوداتك.", ex: ["اكتب بريدًا مهذبًا لتذكير المستأجر", "صحّح الأخطاء الإملائية في هذا النص"],
+        starters: ["اكتب رسالة تقديم قصيرة ودافئة لطلب وظيفة.", "اكتب بريدًا مهذبًا لتأجيل اجتماع.", "صحّح هذا النص وحسّن صياغته: "], opts: { formal: "رسمي", friendly: "ودّي", short: "مختصر" } },
+    },
+    social: {
+      tr: { name: "Sosyal Medya Asistanı", job: "Paylaşım fikri, açıklama ve etiket önerir.", ex: ["Kafem için 3 Instagram paylaşımı öner", "Bu ürüne kısa bir tanıtım yazısı yaz"],
+        starters: ["Küçük bir kahve dükkânı için bu hafta 3 Instagram paylaşımı öner.", "LinkedIn için yeni projemi duyuran kısa bir yazı yaz.", "30 saniyelik bir Reels videosu için fikir ve senaryo ver."], opts: { instagram: "Instagram", x: "X", linkedin: "LinkedIn", tiktok: "TikTok" } },
+      en: { name: "Social Media Assistant", job: "Suggests post ideas, captions and hashtags.", ex: ["3 Instagram posts for my café", "Short promo text for this product"],
+        starters: ["Suggest 3 Instagram posts this week for a small coffee shop.", "Write a short LinkedIn post announcing my new project.", "Give me an idea and outline for a 30-second Reels video."], opts: { instagram: "Instagram", x: "X", linkedin: "LinkedIn", tiktok: "TikTok" } },
+      ar: { name: "مساعد التواصل الاجتماعي", job: "يقترح أفكار المنشورات والتعليقات والوسوم.", ex: ["٣ منشورات إنستغرام لمقهاي", "نص ترويجي قصير لهذا المنتج"],
+        starters: ["اقترح ٣ منشورات إنستغرام لهذا الأسبوع لمقهى صغير.", "اكتب منشورًا قصيرًا على لينكدإن للإعلان عن مشروعي الجديد.", "أعطني فكرة ومخططًا لفيديو ريلز مدته ٣٠ ثانية."], opts: { instagram: "Instagram", x: "X", linkedin: "LinkedIn", tiktok: "TikTok" } },
+    },
+  };
+  const OPT_KEYS = { planner: ["day", "week"], translator: ["tr", "en", "ar"], writer: ["formal", "friendly", "short"], social: ["instagram", "x", "linkedin", "tiktok"] };
+
+  // ------------------------------------------------------------------ durum
+  const S = { lang: "tr", uid: "anon", route: "", rent: {}, hist: [], opt: {}, busy: false, accepted: false };
+  const tx = () => T[S.lang];
+  const wx = (id) => W[id][S.lang];
+  const rentKey = () => "aw_rent_" + S.uid;
+  const histKey = (id) => "aw_h_" + S.uid + "_" + id;
+  const tidy = (s) => String(s || "").replace(/```[a-z]*\n?/gi, "").replace(/^\s{0,3}#{1,6}\s+/gm, "").replace(/\*\*([^*\n]+)\*\*/g, "$1").replace(/__([^_\n]+)__/g, "$1").replace(/^\s*[*•]\s+/gm, "- ").replace(/\n{3,}/g, "\n\n").trim();
+  const clean = (s) => String(s == null ? "" : s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, "");
+  const left = (id) => Math.max(0, (S.rent[id] || 0) - Date.now());
+  const active = (id) => left(id) > 0;
+
+  function saveRent() { store.set(rentKey(), S.rent); }
+  function rent(id, days) {
+    const base = Math.max(Date.now(), S.rent[id] || 0);
+    S.rent[id] = Math.min(base + days * DAY, Date.now() + MAX_RENT); saveRent(); renderAll();
+  }
+
+  // ------------------------------------------------------------------ ana sayfa
+  function renderHome() {
+    const t = tx(), g = $("#grid"); g.textContent = "";
+    $("#hTitle").textContent = t.hTitle; $("#hSub").textContent = t.hSub; $("#hFine").textContent = t.hFine + " " + t.mine;
+    ORDER.forEach((id) => {
+      const w = wx(id), on = active(id);
+      const c = el("article", "card"); c.dataset.w = id;
+      const band = el("div", "band"); const badge = el("span", "badge"); badge.innerHTML = ICON[id]; badge.setAttribute("aria-hidden", "true");
+      const tag = el("span", "tag" + (on ? " on" : "")); tag.append(el("i"), document.createTextNode(on ? t.working : t.rentable)); band.append(badge, tag);
+      const body = el("div", "cbody"); body.append(el("h2", "", w.name), el("p", "job", w.job));
+      const ul = el("ul"); w.ex.forEach((x) => ul.appendChild(el("li", "", x))); body.appendChild(ul);
+      const acts = el("div", "acts");
+      if (on) {
+        acts.appendChild(el("span", "time", t.left(left(id))));
+        const open = el("a", "primary", t.open); open.href = "#/" + id; open.style.textDecoration = "none"; open.style.display = "inline-flex"; open.style.alignItems = "center";
+        const ex = el("div", "extend"); ex.append(document.createTextNode(t.extend + ":"));
+        const b1 = el("button", "", t.plus1), b7 = el("button", "", t.plus7); b1.type = b7.type = "button";
+        b1.addEventListener("click", () => rent(id, 1)); b7.addEventListener("click", () => rent(id, 7)); ex.append(b1, b7);
+        acts.append(open, ex);
+      } else {
+        const b1 = el("button", "primary", t.d1), b7 = el("button", "sec", t.d7); b1.type = b7.type = "button";
+        b1.addEventListener("click", () => rent(id, 1)); b7.addEventListener("click", () => rent(id, 7)); acts.append(b1, b7);
+      }
+      body.appendChild(acts); c.append(band, body); g.appendChild(c);
+    });
+  }
+
+  // ------------------------------------------------------------------ sohbet odası
+  function bubble(role, text, cls) { const b = el("div", "b " + (role === "user" ? "u" : "a") + (cls ? " " + cls : ""), clean(text)); b.setAttribute("dir", "auto"); return b; }
+  function copyBtn(text) {
+    const b = el("button", "cp", "⧉ " + tx().copy); b.type = "button";
+    b.addEventListener("click", async () => {
+      let ok = false;
+      try { await navigator.clipboard.writeText(clean(text)); ok = true; } catch (e) {
+        try { const t = document.createElement("textarea"); t.value = clean(text); t.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(t); t.select(); ok = document.execCommand("copy"); t.remove(); } catch (e2) { /* yoksay */ }
+      }
+      if (ok) { b.textContent = "✓ " + tx().copied; setTimeout(() => { b.textContent = "⧉ " + tx().copy; }, 1500); }
+    });
+    return b;
+  }
+  const scrollEnd = () => { const m = $("#msgs"); m.scrollTop = m.scrollHeight; };
+  function renderMsgs() {
+    const box = $("#msgs"); box.textContent = ""; const id = S.route, t = tx();
+    if (!S.hist.length) box.appendChild(bubble("assistant", t.intro(wx(id).name), "intro"));
+    S.hist.forEach((m) => { const txt = m.role === "assistant" ? tidy(m.content) : m.content; box.appendChild(bubble(m.role, txt)); if (m.role === "assistant") box.appendChild(copyBtn(txt)); });
+    scrollEnd(); renderStarters();
+  }
+  function renderStarters() {
+    const s = $("#starters"); s.textContent = ""; const id = S.route;
+    if (S.hist.length || !active(id)) return;
+    wx(id).starters.forEach((x) => { const b = el("button", "", x); b.type = "button"; b.addEventListener("click", () => { if (/[:：]\s*$/.test(x)) { const i = $("#inp"); i.value = x; i.focus(); autoGrow(); } else send(x); }); s.appendChild(b); });
+  }
+  function renderOpts() {
+    const id = S.route, o = $("#opts"); o.textContent = "";
+    const w = wx(id), keys = OPT_KEYS[id];
+    const mk = (key, label) => { const b = el("button", "", label); b.type = "button"; b.setAttribute("aria-pressed", String((S.opt[id] || "") === key)); b.addEventListener("click", () => { S.opt[id] = key; store.set("aw_opt_" + id, key); renderOpts(); }); return b; };
+    if (id === "translator" || id === "writer") o.appendChild(mk("", tx().opt.auto));
+    keys.forEach((k) => o.appendChild(mk(k, w.opts[k])));
+  }
+  function renderRoomHead() {
+    const id = S.route, t = tx();
+    $("#rName").textContent = wx(id).name; $("#back").textContent = t.back; $("#clearBtn").textContent = t.clear;
+    const b = $("#rBadge"); b.innerHTML = ICON[id]; b.style.setProperty("--w", "var(--w-" + id + ")"); $("#room").style.setProperty("--wc", "var(--w-" + id + ")");
+    updRoomState();
+  }
+  function updRoomState() {
+    const id = S.route; if (!id) return; const t = tx(), on = active(id);
+    $("#rTime").textContent = on ? t.left(left(id)) : t.expired;
+    $("#locked").hidden = on; $("#composer").hidden = !on; $("#opts").hidden = !on;
+    if (!on) {
+      $("#lockedT").textContent = t.expired + ". " + t.lockedHint; const b = $("#lockedB"); b.textContent = "";
+      const b1 = el("button", "primary", t.d1), b7 = el("button", "sec", t.d7); b1.type = b7.type = "button";
+      b1.addEventListener("click", () => rent(id, 1)); b7.addEventListener("click", () => rent(id, 7)); b.append(b1, b7);
+    }
+    $("#send").disabled = S.busy || !S.accepted || !on; $("#inp").disabled = !S.accepted || !on;
+  }
+  function openRoom(id) {
+    S.route = id; S.hist = store.get(histKey(id), []); if (!Array.isArray(S.hist)) S.hist = [];
+    S.opt[id] = store.get("aw_opt_" + id, ""); if (!OPT_KEYS[id].includes(S.opt[id])) S.opt[id] = "";
+    $("#home").hidden = true; $("#room").hidden = false;
+    $("#inp").placeholder = tx().ph; $("#rFoot").textContent = tx().foot;
+    renderRoomHead(); renderOpts(); renderMsgs(); window.scrollTo(0, 0);
+    if (active(id) && S.accepted) $("#inp").focus();
+  }
+  function openHome() { S.route = ""; $("#room").hidden = true; $("#home").hidden = false; renderHome(); }
+
+  // ------------------------------------------------------------------ sunucu çağrısı
+  async function accessToken(force) {
+    if (!A.client) return "";
+    if (force) { const r = await A.client.auth.refreshSession(); return r && r.data && r.data.session ? r.data.session.access_token : ""; }
+    const r = await A.client.auth.getSession(); return r && r.data && r.data.session ? r.data.session.access_token : "";
+  }
+  async function callFn(payload, token) {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 45000);
+    try { return await fetch(FN_URL, { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", apikey: CFG.supabaseAnonKey, authorization: "Bearer " + token }, body: JSON.stringify(payload) }); }
+    finally { clearTimeout(tm); }
+  }
+  function errText(status, code, ra) {
+    const e = tx().err;
+    if (status === 401) return e.auth; if (status === 404) return e.nofn;
+    if (status === 429) return code === "gunluk_limit" ? e.daily : e.hourly(Math.max(1, Math.ceil((Number(ra) || 600) / 60)));
+    if (status === 503) return code === "gunluk_kota" ? e.quota : e.busy;
+    if (status === 500 && /kurulum_eksik|groq_anahtar/.test(code || "")) return e.setup;
+    if (status === 502) return e.busy; return e.generic;
+  }
+  function setBusy(b) { S.busy = b; updRoomState(); }
+  function showTyping() { const d = el("div", "typing"); d.id = "typing"; d.setAttribute("role", "status"); d.append(el("i"), el("i"), el("i")); $("#msgs").appendChild(d); scrollEnd(); }
+  const hideTyping = () => { const d = $("#typing"); if (d) d.remove(); };
+  function showErr(text, code, canRetry) {
+    hideTyping(); const b = el("div", "b err"); b.setAttribute("role", "alert"); b.appendChild(document.createTextNode(text));
+    if (code) b.appendChild(el("small", "", code));
+    if (canRetry) { const r = el("button", "", tx().retry); r.type = "button"; r.addEventListener("click", () => { b.remove(); ask(); }); b.appendChild(r); }
+    $("#msgs").appendChild(b); scrollEnd();
+  }
+  function autoGrow() { const i = $("#inp"); i.style.height = "auto"; i.style.height = Math.min(140, i.scrollHeight) + "px"; }
+  async function send(text) {
+    text = String(text || "").trim(); const id = S.route;
+    if (!text || S.busy || !S.accepted || !id || !active(id)) return;
+    S.hist.push({ role: "user", content: text.slice(0, 1500) }); store.set(histKey(id), S.hist.slice(-MAX_HIST));
+    $("#inp").value = ""; autoGrow(); renderMsgs(); await ask();
+  }
+  async function ask() {
+    if (S.busy) return; const id = S.route; setBusy(true); showTyping();
+    try {
+      if (!A.enabled || !A.client) { showErr(tx().err.noauth, "", false); return; }
+      const win = S.hist.slice(-SEND_WINDOW).map((m) => ({ role: m.role, content: String(m.content).slice(0, 3000) }));
+      const payload = { worker: id, messages: win, lang: S.lang, option: S.opt[id] || "" };
+      let token = await accessToken(false), r = await callFn(payload, token);
+      if (r.status === 401) { token = await accessToken(true); if (token) r = await callFn(payload, token); }
+      let j = null; try { j = await r.json(); } catch (e) { /* gövde yok */ }
+      if (!r.ok) { showErr(errText(r.status, j && j.error, r.headers.get("retry-after")), (j && j.error) ? "HTTP " + r.status + " · " + j.error : "HTTP " + r.status, r.status !== 401 && r.status !== 404); return; }
+      if (!j || typeof j.reply !== "string" || !j.reply.trim()) { showErr(tx().err.generic, "", true); return; }
+      if (S.route === id) { S.hist.push({ role: "assistant", content: j.reply.slice(0, 6000) }); store.set(histKey(id), S.hist.slice(-MAX_HIST)); hideTyping(); renderMsgs(); }
+      else { const h = store.get(histKey(id), []); h.push({ role: "assistant", content: j.reply.slice(0, 6000) }); store.set(histKey(id), h.slice(-MAX_HIST)); }
+    } catch (e) { showErr(e && e.name === "AbortError" ? tx().err.busy : tx().err.net, "", true); }
+    finally { hideTyping(); setBusy(false); }
+  }
+
+  // ------------------------------------------------------------------ dil, yönlendirme, başlangıç
+  function applyLang() {
+    const t = tx(), d = document.documentElement; d.lang = S.lang; d.dir = t.dir;
+    document.querySelectorAll("#langs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.l === S.lang)));
+    $("#outBtn").textContent = t.menuOut; $("#who").textContent = A.user && A.user.email ? t.who(A.user.email) : "";
+    $("#nTitle").textContent = t.nTitle; $("#nOk").textContent = t.nOk; const ul = $("#nList"); ul.textContent = ""; t.nList.forEach((x) => ul.appendChild(el("li", "", x)));
+    $("#inp").placeholder = t.ph; $("#rFoot").textContent = t.foot;
+  }
+  function renderAll() { if (S.route) { renderRoomHead(); renderOpts(); renderMsgs(); } else renderHome(); }
+  function route() {
+    const m = /^#\/([a-z]+)$/.exec(location.hash || ""); const id = m && ORDER.includes(m[1]) ? m[1] : "";
+    if (id) openRoom(id); else openHome();
+  }
+  function tick() { if (S.route) updRoomState(); else renderHome(); }
+  function toggleMenu(open) { const m = $("#menu"), b = $("#menuBtn"); m.hidden = !open; b.setAttribute("aria-expanded", String(open)); }
+
+  function start() {
+    try { S.uid = (A.user && A.user.id ? String(A.user.id) : "anon").replace(/[^a-z0-9]/gi, "").slice(0, 8) || "anon"; } catch (e) { S.uid = "anon"; }
+    const saved = store.get("aw_lang", ""); S.lang = T[saved] ? saved : (/^ar/i.test(navigator.language || "") ? "ar" : /^tr/i.test(navigator.language || "") ? "tr" : "en");
+    S.rent = store.get(rentKey(), {}); if (!S.rent || typeof S.rent !== "object") S.rent = {};
+    S.accepted = store.get("aw_notice_v1", false) === true;
+    document.querySelectorAll("#langs button").forEach((b) => b.addEventListener("click", () => { S.lang = b.dataset.l; store.set("aw_lang", S.lang); applyLang(); renderAll(); }));
+    $("#menuBtn").addEventListener("click", (e) => { e.stopPropagation(); toggleMenu($("#menu").hidden); });
+    document.addEventListener("click", (e) => { if (!$("#menu").hidden && !$("#menu").contains(e.target)) toggleMenu(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggleMenu(false); });
+    $("#outBtn").addEventListener("click", () => { toggleMenu(false); if (A.signOut) A.signOut(); });
+    $("#clearBtn").addEventListener("click", () => { if (!S.route || !confirm(tx().confirmClear)) return; S.hist = []; store.set(histKey(S.route), []); renderMsgs(); });
+    $("#composer").addEventListener("submit", (e) => { e.preventDefault(); send($("#inp").value); });
+    $("#inp").addEventListener("input", autoGrow);
+    $("#inp").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(hover:hover)").matches) { e.preventDefault(); send($("#inp").value); } });
+    $("#nOk").addEventListener("click", () => { S.accepted = true; store.set("aw_notice_v1", true); $("#notice").hidden = true; updRoomState(); if (S.route && active(S.route)) $("#inp").focus(); });
+    window.addEventListener("hashchange", route);
+    applyLang(); $("#notice").hidden = S.accepted; route();
+    setInterval(tick, 30000);
+  }
+  A.whenReady(start);
+})();
