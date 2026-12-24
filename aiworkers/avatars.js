@@ -1,0 +1,32 @@
+/* AIWorkers'ın kendi karakterleri (özgün çizim). Düz SVG: kimlik (id) kullanmaz, aynı sayfada defalarca çizilebilir. */
+(function () {
+  "use strict";
+  const INK = "#1d2b27";
+  const eyes = (y, x1, x2) => `<g class="eyes"><ellipse cx="${x1}" cy="${y}" rx="3.6" ry="4.6" fill="${INK}"/><ellipse cx="${x2}" cy="${y}" rx="3.6" ry="4.6" fill="${INK}"/><circle cx="${x1 + 1.2}" cy="${y - 1.7}" r="1.4" fill="#fff"/><circle cx="${x2 + 1.2}" cy="${y - 1.7}" r="1.4" fill="#fff"/></g>`;
+  const cheeks = (y, x1, x2) => `<g fill="#ff7b8a" opacity=".5"><ellipse cx="${x1}" cy="${y}" rx="3.8" ry="2.4"/><ellipse cx="${x2}" cy="${y}" rx="3.8" ry="2.4"/></g>`;
+  const line = `fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"`;
+  const ART = {
+    // Planlayıcı "Tik": kafasında iki zil olan yuvarlak çalar saat
+    planner: `<circle cx="17" cy="17" r="8" fill="#e08a12"/><circle cx="47" cy="17" r="8" fill="#e08a12"/><path d="M32 16v-7" stroke="#e08a12" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="8" r="3" fill="#e08a12"/>
+      <path d="M20 54l-4 6M44 54l4 6" stroke="#e08a12" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="36" r="22" fill="#ffc247"/><circle cx="32" cy="37" r="16" fill="#fff6df"/>
+      ${eyes(35, 26, 38)}${cheeks(42, 21, 43)}<path d="M28 43q4 4 8 0" ${line}/>`,
+    // Çevirmen "Lingo": iki kulaklı konuşma balonu
+    translator: `<path d="M14 18 11 5l13 8zM50 18l3-13-13 8z" fill="#3f78dd"/><path d="M32 10c15 0 25 9 25 22s-10 22-25 22c-3 0-6-.4-8.500-1.200L12 60l3-12C10 44 7 38.500 7 32c0-13 10-22 25-22z" fill="#6ea2ff"/>
+      <ellipse cx="32" cy="37" rx="17" ry="13" fill="#eaf1ff"/>${eyes(33, 25, 39)}${cheeks(40, 19.500, 44.500)}<path d="M27 40q5 7 10 0z" fill="${INK}"/>`,
+    // Yazı asistanı "Damla": kalem tutan mürekkep damlası
+    writer: `<path d="M32 4C36 15 54 25 54 40c0 12-10 20-22 20S10 52 10 40C10 25 28 15 32 4z" fill="#a877e0"/><ellipse cx="21" cy="30" rx="3.500" ry="6" fill="#fff" opacity=".35" transform="rotate(32 21 30)"/>
+      ${eyes(39, 25, 39)}${cheeks(46, 19, 43)}<path d="M29 47q3 3 6 0" ${line}/><g transform="rotate(38 51 45)"><rect x="47.500" y="30" width="7" height="22" rx="2" fill="#ffd15c"/><rect x="47.500" y="28" width="7" height="5" rx="2" fill="#ff8f9c"/><path d="M47.500 52h7L51 60z" fill="#f4dcc0"/><path d="M49.600 56.800h2.800L51 60z" fill="${INK}"/></g>`,
+    // Sosyal medya "Pıt": kalp antenli yumuşak kare
+    social: `<path d="M32 19v-7" stroke="#d4486a" stroke-width="3" stroke-linecap="round"/><path d="M32 13.500c-9-5-6.500-12-3-11 1.600.4 2.600 1.600 3 2.800.4-1.200 1.400-2.400 3-2.800 3.500-1 6 6-3 11z" fill="#ff5c7f"/>
+      <rect x="9" y="18" width="46" height="40" rx="18" fill="#ff8fa8"/><ellipse cx="7" cy="40" rx="4" ry="7" fill="#ff5c7f"/><ellipse cx="57" cy="40" rx="4" ry="7" fill="#ff5c7f"/>
+      ${eyes(36, 23, 41)}${cheeks(44, 18, 46)}<path d="M27 44q5 6 10 0" ${line}/>`,
+  };
+  const NAMES = { planner: "Tik", translator: "Lingo", writer: "Damla", social: "Pıt" };
+  window.AW_AVATAR = {
+    name: (id) => NAMES[id] || "",
+    el(id, cls) {
+      const s = document.createElement("span"); s.className = "av" + (cls ? " " + cls : ""); s.dataset.a = id; s.setAttribute("aria-hidden", "true");
+      s.innerHTML = `<svg viewBox="0 0 64 64" focusable="false">${ART[id] || ""}</svg>`; return s;
+    },
+  };
+})();

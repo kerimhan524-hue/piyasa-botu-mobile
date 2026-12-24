@@ -15,12 +15,7 @@
   };
 
   // ------------------------------------------------------------------ metinler
-  const ICON = {
-    planner: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
-    translator: '<svg viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg>',
-    writer: '<svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg>',
-    social: '<svg viewBox="0 0 24 24"><path d="M9 4L7 20M17 4l-2 16M4 9h16M3 15h16"/></svg>',
-  };
+  const AV = window.AW_AVATAR;
   const ORDER = ["planner", "translator", "writer", "social"];
   const T = {
     tr: {
@@ -123,9 +118,9 @@
     ORDER.forEach((id) => {
       const w = wx(id), on = active(id);
       const c = el("article", "card"); c.dataset.w = id;
-      const band = el("div", "band"); const badge = el("span", "badge"); badge.innerHTML = ICON[id]; badge.setAttribute("aria-hidden", "true");
+      const band = el("div", "band"); const badge = AV.el(id, "lg");
       const tag = el("span", "tag" + (on ? " on" : "")); tag.append(el("i"), document.createTextNode(on ? t.working : t.rentable)); band.append(badge, tag);
-      const body = el("div", "cbody"); body.append(el("h2", "", w.name), el("p", "job", w.job));
+      const body = el("div", "cbody"); const h = el("h2", "", w.name); h.appendChild(el("span", "nick", AV.name(id))); body.append(h, el("p", "job", w.job));
       const ul = el("ul"); w.ex.forEach((x) => ul.appendChild(el("li", "", x))); body.appendChild(ul);
       const acts = el("div", "acts");
       if (on) {
@@ -157,10 +152,12 @@
     return b;
   }
   const scrollEnd = () => { const m = $("#msgs"); m.scrollTop = m.scrollHeight; };
+  // elemanın mesajı: solda avatarı, sağda balon (ve varsa kopyala düğmesi)
+  function row(id, ...nodes) { const r = el("div", "row"), c = el("div", "col"); c.append(...nodes); r.append(AV.el(id), c); return r; }
   function renderMsgs() {
     const box = $("#msgs"); box.textContent = ""; const id = S.route, t = tx();
-    if (!S.hist.length) box.appendChild(bubble("assistant", t.intro(wx(id).name), "intro"));
-    S.hist.forEach((m) => { const txt = m.role === "assistant" ? tidy(m.content) : m.content; box.appendChild(bubble(m.role, txt)); if (m.role === "assistant") box.appendChild(copyBtn(txt)); });
+    if (!S.hist.length) box.appendChild(row(id, bubble("assistant", t.intro(wx(id).name), "intro")));
+    S.hist.forEach((m) => { const txt = m.role === "assistant" ? tidy(m.content) : m.content; box.appendChild(m.role === "assistant" ? row(id, bubble(m.role, txt), copyBtn(txt)) : bubble(m.role, txt)); });
     scrollEnd(); renderStarters();
   }
   function renderStarters() {
@@ -178,7 +175,7 @@
   function renderRoomHead() {
     const id = S.route, t = tx();
     $("#rName").textContent = wx(id).name; $("#back").textContent = t.back; $("#clearBtn").textContent = t.clear;
-    const b = $("#rBadge"); b.innerHTML = ICON[id]; b.style.setProperty("--w", "var(--w-" + id + ")"); $("#room").style.setProperty("--wc", "var(--w-" + id + ")");
+    $("#rBadge").replaceChildren(AV.el(id, "md")); $("#room").style.setProperty("--wc", "var(--w-" + id + ")");
     updRoomState();
   }
   function updRoomState() {
@@ -226,13 +223,13 @@
     if (status === 502) return e.busy; return e.generic;
   }
   function setBusy(b) { S.busy = b; updRoomState(); }
-  function showTyping() { const d = el("div", "typing"); d.id = "typing"; d.setAttribute("role", "status"); d.append(el("i"), el("i"), el("i")); $("#msgs").appendChild(d); scrollEnd(); }
-  const hideTyping = () => { const d = $("#typing"); if (d) d.remove(); };
+  function showTyping() { const d = el("div", "typing"); d.id = "typing"; d.setAttribute("role", "status"); d.append(el("i"), el("i"), el("i")); const r = row(S.route, d); r.id = "typingRow"; r.classList.add("busy"); $("#msgs").appendChild(r); scrollEnd(); }
+  const hideTyping = () => { const d = $("#typingRow"); if (d) d.remove(); };
   function showErr(text, code, canRetry) {
     hideTyping(); const b = el("div", "b err"); b.setAttribute("role", "alert"); b.appendChild(document.createTextNode(text));
     if (code) b.appendChild(el("small", "", code));
-    if (canRetry) { const r = el("button", "", tx().retry); r.type = "button"; r.addEventListener("click", () => { b.remove(); ask(); }); b.appendChild(r); }
-    $("#msgs").appendChild(b); scrollEnd();
+    if (canRetry) { const r = el("button", "", tx().retry); r.type = "button"; r.addEventListener("click", () => { b.closest(".row").remove(); ask(); }); b.appendChild(r); }
+    $("#msgs").appendChild(row(S.route, b)); scrollEnd();
   }
   function autoGrow() { const i = $("#inp"); i.style.height = "auto"; i.style.height = Math.min(140, i.scrollHeight) + "px"; }
   async function send(text) {
