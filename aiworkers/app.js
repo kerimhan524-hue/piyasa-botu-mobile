@@ -126,8 +126,22 @@
   };
   const OPT_KEYS = { planner: ["day", "week"], translator: ["tr", "en", "ar"], writer: ["formal", "friendly", "short"], social: ["instagram", "x", "linkedin", "tiktok"], notes: ["summary", "actions", "minutes"], sheet: ["table", "formula"], career: ["cv", "cover", "interview"], tutor: ["simple", "detail", "quiz"] };
 
+  // ------------------------------------------------------------------ sürümler (mod): şimdilik hepsi ücretsiz
+  const MODES = ["light", "medium", "hard"];
+  const M = {
+    tr: { group: "Sürüm ve mod", light: ["Hafif", "Standart sürüm: kısa ve hızlı."], medium: ["Orta", "Plus sürüm: dengeli ve ayrıntılı."], hard: ["Hardcore", "Pro sürüm: önce taslak, sonra kontrol. Daha yavaş, 2 mesaj hakkı."], free: "Şimdilik ücretsiz.", deep: "Derin düşünüyor, biraz sürebilir…", drop: "Su baloncuğu" },
+    en: { group: "Edition and mode", light: ["Light", "Standard edition: short and fast."], medium: ["Medium", "Plus edition: balanced and detailed."], hard: ["Hardcore", "Pro edition: drafts, then reviews. Slower, uses 2 messages."], free: "Free for now.", deep: "Thinking deeply, this may take a while…", drop: "Water bubble" },
+    ar: { group: "الإصدار والوضع", light: ["خفيف", "الإصدار القياسي: قصير وسريع."], medium: ["متوسط", "إصدار بلس: متوازن ومفصّل."], hard: ["هاردكور", "إصدار برو: مسودة ثم مراجعة. أبطأ ويستهلك رسالتين."], free: "مجاني حاليًا.", deep: "يفكّر بعمق، قد يستغرق قليلًا…", drop: "فقاعة الماء" },
+  };
+  const state = (d) => window.dispatchEvent(new CustomEvent("aw:state", { detail: d }));
+  function renderModes() {
+    const m = M[S.lang], box = $("#modes"); box.textContent = ""; box.setAttribute("aria-label", m.group);
+    MODES.forEach((k) => { const b = el("button", k, m[k][0]); b.type = "button"; b.dataset.m = k; b.setAttribute("aria-pressed", String(S.mode === k)); b.addEventListener("click", () => { S.mode = k; store.set("aw_mode", k); renderModes(); }); box.appendChild(b); });
+    $("#modeInfo").textContent = m[S.mode][1] + " " + m.free;
+  }
+
   // ------------------------------------------------------------------ durum
-  const S = { lang: "tr", uid: "anon", route: "", rent: {}, hist: [], opt: {}, busy: false, accepted: false, voice: "", voiceRun: 0 };
+  const S = { lang: "tr", uid: "anon", route: "", rent: {}, hist: [], opt: {}, busy: false, mode: "medium", accepted: false, voice: "", voiceRun: 0 };
   const tx = () => T[S.lang];
   const wx = (id) => W[id][S.lang];
   const rentKey = () => "aw_rent_" + S.uid;
@@ -182,12 +196,13 @@
     });
     return b;
   }
-  function actions(id, text) {
+  function actions(id, text, mode) {
     const bar = el("div", "bar"); bar.appendChild(copyBtn(text));
     const name = () => "aiworkers-" + id + "-" + new Date().toISOString().slice(0, 10);
     const btn = (label, ext, make) => { const b = el("button", "cp dl " + ext, "⤓ " + label); b.type = "button"; b.addEventListener("click", () => { const blob = make(clean(text)); if (blob) AF.save(blob, name() + "." + ext); }); bar.appendChild(b); };
     btn("Word", "docx", AF.docx);
     if (AF.tables(text).length) btn("Excel", "xlsx", AF.xlsx);
+    if (MODES.includes(mode)) bar.appendChild(el("span", "mtag", M[S.lang][mode][0]));
     return bar;
   }
   function copyBtn(text) {
@@ -207,7 +222,7 @@
   function renderMsgs() {
     const box = $("#msgs"); box.textContent = ""; const id = S.route, t = tx();
     if (!S.hist.length) box.appendChild(row(id, bubble("assistant", t.intro(wx(id).name), "intro")));
-    S.hist.forEach((m) => { const txt = m.role === "assistant" ? tidy(m.content) : m.content; box.appendChild(m.role === "assistant" ? row(id, bubble(m.role, txt), actions(id, txt)) : bubble(m.role, txt)); });
+    S.hist.forEach((m) => { const txt = m.role === "assistant" ? tidy(m.content) : m.content; box.appendChild(m.role === "assistant" ? row(id, bubble(m.role, txt), actions(id, txt, m.mode)) : bubble(m.role, txt)); });
     scrollEnd(); renderStarters();
   }
   function renderStarters() {
@@ -231,7 +246,7 @@
   function updRoomState() {
     const id = S.route; if (!id) return; const t = tx(), on = active(id);
     $("#rTime").textContent = on ? t.left(left(id)) : t.expired;
-    $("#locked").hidden = on; $("#composer").hidden = !on; $("#opts").hidden = !on;
+    $("#locked").hidden = on; $("#composer").hidden = !on; $("#opts").hidden = !on; $("#modeBox").hidden = !on;
     if (!on) {
       $("#lockedT").textContent = t.expired + ". " + t.lockedHint; const b = $("#lockedB"); b.textContent = "";
       const b1 = el("button", "primary", t.d1), b7 = el("button", "sec", t.d7); b1.type = b7.type = "button";
@@ -246,10 +261,10 @@
     S.opt[id] = store.get("aw_opt_" + id, ""); if (!OPT_KEYS[id].includes(S.opt[id])) S.opt[id] = "";
     $("#home").hidden = true; $("#room").hidden = false;
     $("#inp").placeholder = tx().ph; $("#rFoot").textContent = tx().foot;
-    renderRoomHead(); renderOpts(); renderMsgs(); window.scrollTo(0, 0);
+    renderRoomHead(); renderOpts(); renderMsgs(); window.scrollTo(0, 0); if (window.AW_DROP) window.AW_DROP.home();
     if (active(id) && S.accepted) $("#inp").focus();
   }
-  function openHome() { cancelRec(); S.route = ""; $("#room").hidden = true; $("#home").hidden = false; renderHome(); }
+  function openHome() { cancelRec(); S.route = ""; $("#room").hidden = true; $("#home").hidden = false; renderHome(); if (window.AW_DROP) window.AW_DROP.home(); }
 
   // ------------------------------------------------------------------ sunucu çağrısı
   async function accessToken(force) {
@@ -258,7 +273,7 @@
     const r = await A.client.auth.getSession(); return r && r.data && r.data.session ? r.data.session.access_token : "";
   }
   async function callFn(payload, token) {
-    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 45000);
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 75000);
     try { const form = typeof FormData !== "undefined" && payload instanceof FormData, headers = { apikey: CFG.supabaseAnonKey, authorization: "Bearer " + token };
       if (!form) headers["content-type"] = "application/json";
       return await fetch(FN_URL, { method: "POST", signal: ctl.signal, headers, body: form ? payload : JSON.stringify(payload) }); }
@@ -273,10 +288,10 @@
     if (status === 502) return e.busy; return e.generic;
   }
   function setBusy(b) { S.busy = b; updRoomState(); }
-  function showTyping() { const d = el("div", "typing"); d.id = "typing"; d.setAttribute("role", "status"); d.append(el("i"), el("i"), el("i")); const r = row(S.route, d); r.id = "typingRow"; r.classList.add("busy"); $("#msgs").appendChild(r); scrollEnd(); }
+  function showTyping() { const d = el("div", "typing"); d.id = "typing"; d.setAttribute("role", "status"); d.append(el("i"), el("i"), el("i")); const r = row(S.route, d); if (S.mode === "hard") r.querySelector(".col").appendChild(el("span", "deep", M[S.lang].deep)); r.id = "typingRow"; r.classList.add("busy"); $("#msgs").appendChild(r); scrollEnd(); }
   const hideTyping = () => { const d = $("#typingRow"); if (d) d.remove(); };
   function showErr(text, code, canRetry) {
-    hideTyping(); const b = el("div", "b err"); b.setAttribute("role", "alert"); b.appendChild(document.createTextNode(text));
+    hideTyping(); state("error"); const b = el("div", "b err"); b.setAttribute("role", "alert"); b.appendChild(document.createTextNode(text));
     if (code) b.appendChild(el("small", "", code));
     if (canRetry) { const r = el("button", "", tx().retry); r.type = "button"; r.addEventListener("click", () => { b.closest(".row").remove(); ask(); }); b.appendChild(r); }
     $("#msgs").appendChild(row(S.route, b)); scrollEnd();
@@ -290,19 +305,19 @@
     $("#inp").value = ""; autoGrow(); renderMsgs(); await ask();
   }
   async function ask() {
-    if (S.busy) return; const id = S.route; setBusy(true); showTyping();
+    if (S.busy) return; const id = S.route; setBusy(true); showTyping(); state("busy");
     try {
       if (!A.enabled || !A.client) { showErr(tx().err.noauth, "", false); return; }
       let win = S.hist.slice(-SEND_WINDOW).map((m) => ({ role: m.role, content: String(m.content).slice(0, 6000) }));
       while (win.length > 1 && win.reduce((n, m) => n + m.content.length, 0) > 18000) win.shift();
-      const payload = { worker: id, messages: win, lang: S.lang, option: S.opt[id] || "" };
+      const payload = { worker: id, messages: win, lang: S.lang, option: S.opt[id] || "", mode: S.mode };
       let token = await accessToken(false), r = await callFn(payload, token);
       if (r.status === 401) { token = await accessToken(true); if (token) r = await callFn(payload, token); }
       let j = null; try { j = await r.json(); } catch (e) { /* gövde yok */ }
       if (!r.ok) { showErr(errText(r.status, j && j.error, r.headers.get("retry-after")), (j && j.error) ? "HTTP " + r.status + " · " + j.error : "HTTP " + r.status, r.status !== 401 && r.status !== 404); return; }
       if (!j || typeof j.reply !== "string" || !j.reply.trim()) { showErr(tx().err.generic, "", true); return; }
-      if (S.route === id) { S.hist.push({ role: "assistant", content: j.reply.slice(0, 8000) }); store.set(histKey(id), S.hist.slice(-MAX_HIST)); hideTyping(); renderMsgs(); }
-      else { const h = store.get(histKey(id), []); h.push({ role: "assistant", content: j.reply.slice(0, 8000) }); store.set(histKey(id), h.slice(-MAX_HIST)); }
+      if (S.route === id) { S.hist.push({ role: "assistant", content: j.reply.slice(0, 8000), mode: j.mode }); state("done"); store.set(histKey(id), S.hist.slice(-MAX_HIST)); hideTyping(); renderMsgs(); }
+      else { const h = store.get(histKey(id), []); h.push({ role: "assistant", content: j.reply.slice(0, 8000), mode: j.mode }); state("done"); store.set(histKey(id), h.slice(-MAX_HIST)); }
     } catch (e) { showErr(e && e.name === "AbortError" ? tx().err.busy : tx().err.net, "", true); }
     finally { hideTyping(); setBusy(false); }
   }
@@ -370,7 +385,7 @@
     document.querySelectorAll("#langs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.l === S.lang)));
     $("#outBtn").textContent = t.menuOut; $("#who").textContent = A.user && A.user.email ? t.who(A.user.email) : "";
     $("#nTitle").textContent = t.nTitle; $("#nOk").textContent = t.nOk; const ul = $("#nList"); ul.textContent = ""; t.nList.forEach((x) => ul.appendChild(el("li", "", x)));
-    $("#inp").placeholder = t.ph; $("#rFoot").textContent = t.foot;
+    $("#inp").placeholder = t.ph; $("#rFoot").textContent = t.foot; $("#mDrop").textContent = (S.drop ? "✓ " : "") + M[S.lang].drop; renderModes();
   }
   function renderAll() { if (S.route) { renderRoomHead(); renderOpts(); renderMsgs(); } else renderHome(); }
   function route() {
@@ -385,6 +400,9 @@
     const saved = store.get("aw_lang", ""); S.lang = T[saved] ? saved : (/^ar/i.test(navigator.language || "") ? "ar" : /^tr/i.test(navigator.language || "") ? "tr" : "en");
     S.rent = store.get(rentKey(), {}); if (!S.rent || typeof S.rent !== "object") S.rent = {};
     S.accepted = store.get("aw_notice_v2", false) === true;
+    S.mode = store.get("aw_mode", "medium"); if (!MODES.includes(S.mode)) S.mode = "medium";
+    S.drop = store.get("aw_drop", true) !== false; if (window.AW_DROP) window.AW_DROP.set(S.drop);
+    $("#mDrop").addEventListener("click", () => { S.drop = !S.drop; store.set("aw_drop", S.drop); if (window.AW_DROP) window.AW_DROP.set(S.drop); applyLang(); });
     document.querySelectorAll("#langs button").forEach((b) => b.addEventListener("click", () => { S.lang = b.dataset.l; store.set("aw_lang", S.lang); applyLang(); renderAll(); }));
     $("#menuBtn").addEventListener("click", (e) => { e.stopPropagation(); toggleMenu($("#menu").hidden); });
     document.addEventListener("click", (e) => { if (!$("#menu").hidden && !$("#menu").contains(e.target)) toggleMenu(false); });
@@ -398,6 +416,7 @@
     $("#inp").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(hover:hover)").matches) { e.preventDefault(); send($("#inp").value); } });
     $("#nOk").addEventListener("click", () => { S.accepted = true; store.set("aw_notice_v2", true); $("#notice").hidden = true; updRoomState(); if (S.route && active(S.route)) $("#inp").focus(); });
     window.addEventListener("hashchange", route);
+    document.querySelectorAll("#langs button").forEach((b) => b.addEventListener("click", () => window.AW_DROP && window.AW_DROP.home()));
     applyLang(); $("#notice").hidden = S.accepted; route();
     setInterval(tick, 30000);
   }

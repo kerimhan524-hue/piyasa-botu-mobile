@@ -16,7 +16,14 @@ const LIMIT_HOUR = num("LIMIT_PER_HOUR", 20);
 const LIMIT_DAY = num("LIMIT_PER_DAY", 100);
 const LIMIT_GLOBAL_DAY = num("GLOBAL_LIMIT_PER_DAY", 600);
 const GROQ_BASE = ENV("GROQ_BASE_URL") || "https://api.groq.com/openai/v1";
-const MODELS = [...new Set([ENV("GROQ_MODEL") || "llama-3.3-70b-versatile", "openai/gpt-oss-120b", "llama-3.1-8b-instant"])];
+// Groq, llama modellerini 16.08.2026'da kapattı; gpt-oss ailesi kullanılır. GROQ_MODEL ile ana model değiştirilebilir.
+const BIG = ENV("GROQ_MODEL") || "openai/gpt-oss-120b", SMALL = "openai/gpt-oss-20b";
+const MODES = {
+  light: { models: [SMALL, BIG], effort: "low", max: 1400, history: 8000, cost: 1, style: "MODE: LIGHT. Be very brief and direct: under 80 words, one option only. Exception: if the user asks for a document, table or full translation, deliver it completely but with no extra commentary." },
+  medium: { models: [BIG, SMALL], effort: "low", max: 2600, history: 12000, cost: 1, style: "MODE: MEDIUM. Give a complete, well structured answer of moderate length (usually 120-250 words; documents and tables as long as needed)." },
+  hard: { models: [BIG, SMALL], effort: "high", max: 4000, history: 9000, cost: 2, style: "MODE: HARDCORE. Give your best, most thorough work: consider edge cases, check facts and arithmetic, add concrete details, useful examples and next steps. Longer answers are welcome, but no filler." },
+};
+const REVIEW = "Review your draft above as a strict editor. Fix mistakes, wrong arithmetic or cell references, missing points and unclear wording, and make it more useful. Reply with ONLY the final improved answer to my original request, with no mention of the draft or the review. Keep the same format rules and language.";
 const ORIGINS = (ENV("ALLOWED_ORIGINS") || "https://kerimhan524-hue.github.io").split(",").map((s) => s.trim()).filter(Boolean);
 
 function pickKey(jsonName, legacyName) {
@@ -187,13 +194,12 @@ function tidy(text) {
     .trim();
 }
 
-async function askGroq(messages) {
+async function askGroq(messages, models, effort, max) {
   const key = ENV("GROQ_API_KEY");
   if (!key) return { error: "groq_anahtar_yok", status: 500 };
   let last = { error: "model_yok", status: 503 }, saw429 = null;
-  for (const model of MODELS) {
-    const oss = model.startsWith("openai/gpt-oss");
-    const body = { model, messages, temperature: 0.6, top_p: 0.9, max_tokens: oss ? 3200 : 2200, ...(oss ? { reasoning_effort: "low" } : {}) };
+  for (const model of models) {
+    const body = { model, messages, temperature: 0.6, top_p: 0.9, max_tokens: max, ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: effort } : {}) };
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 25000);
     try {
       const r = await fetch(GROQ_BASE + "/chat/completions", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
@@ -206,7 +212,7 @@ async function askGroq(messages) {
       return { text, model };
     } catch (_) { last = { error: "groq_ulasilamadi", status: 502 }; } finally { clearTimeout(timer); }
   }
-  return saw429 ? { ...last, retryAfter: saw429 } : last;
+  return saw429 ? { error: "groq_yogun", status: 503, retryAfter: saw429 } : last;
 }
 
 // ------------------------------------------------------------------ ses → yazı (Groq Whisper). Ses kaydı saklanmaz.
@@ -238,17 +244,17 @@ async function transcribe(file, ext) {
 }
 
 // kullanım limiti (tablo yoksa kapalı kalır: maliyet kontrolü). Ses çevirisi de bir kullanım sayılır.
-async function takeQuota(req, userId) {
+async function takeQuota(req, userId, cost = 1) {
   const secret = pickKey("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
   try {
     const now = Date.now(), iso = (ms) => new Date(now - ms).toISOString();
     const [h, d, g] = await Promise.all([countSince(secret, userId, iso(3600000)), countSince(secret, userId, iso(86400000)), countSince(secret, null, iso(86400000))]);
     if (g >= LIMIT_GLOBAL_DAY) return { res: reply(req, 503, { error: "gunluk_kota" }) };
-    if (h >= LIMIT_HOUR) return { res: reply(req, 429, { error: "saatlik_limit", limit: LIMIT_HOUR }, { "Retry-After": "600" }) };
-    if (d >= LIMIT_DAY) return { res: reply(req, 429, { error: "gunluk_limit", limit: LIMIT_DAY }, { "Retry-After": "3600" }) };
-    await recordUse(secret, userId);
+    if (h + cost > LIMIT_HOUR) return { res: reply(req, 429, { error: "saatlik_limit", limit: LIMIT_HOUR }, { "Retry-After": "600" }) };
+    if (d + cost > LIMIT_DAY) return { res: reply(req, 429, { error: "gunluk_limit", limit: LIMIT_DAY }, { "Retry-After": "3600" }) };
+    for (let i = 0; i < cost; i++) await recordUse(secret, userId);
     if (Math.random() < 0.05) cleanOld(secret, userId);
-    return { left: Math.max(0, LIMIT_HOUR - h - 1) };
+    return { left: Math.max(0, LIMIT_HOUR - h - cost) };
   } catch (e) { return { res: reply(req, 500, { error: e && e.message === "tablo_yok" ? "kurulum_eksik" : "limit_servisi" }) }; }
 }
 
@@ -303,19 +309,33 @@ async function handle(req) {
   const cl = crisisLang(lastUser, ui);
   if (cl) return reply(req, 200, { reply: CRISIS[hasArabic(lastUser) ? "ar" : cl], guard: "crisis", model: null });
 
-  const q = await takeQuota(req, user.id);
+  const modeName = typeof body.mode === "string" && Object.prototype.hasOwnProperty.call(MODES, body.mode) ? body.mode : "medium";
+  const mode = MODES[modeName];
+  const q = await takeQuota(req, user.id, mode.cost);
   if (q.res) return q.res;
 
   const system = COMMON + "\n\n" + worker.prompt + (optLine ? "\n\n" + optLine : "") + `\n\nUI language of the app: ${ui === "tr" ? "Turkish" : ui === "ar" ? "Arabic" : "English"} (use it when the user's own language is unclear).`;
   const history = clean.slice(-13).map((m) => ({ role: m.role, content: m.content }));
-  const g = await askGroq([{ role: "system", content: system }, ...history]);
+  // ücretsiz plan dakikalık token sınırı küçük: eski mesajlar moda göre bırakılır, son mesaj her zaman kalır
+  while (history.length > 1 && history.reduce((n, m) => n + m.content.length, 0) > mode.history) history.shift();
+  const messages = [{ role: "system", content: system + "\n\n" + mode.style }, ...history];
+  let g;
+  if (modeName === "hard") {
+    // önce küçük modelle taslak, sonra büyük modelle denetim (iki modelin kotası ayrıdır)
+    const draft = await askGroq(messages, [SMALL, BIG], "medium", 2000);
+    if (draft.error) g = draft;
+    else {
+      const final = await askGroq([...messages, { role: "assistant", content: draft.text.slice(0, 6000) }, { role: "user", content: REVIEW }], mode.models, mode.effort, mode.max);
+      g = final.error || !tidy(final.text) ? draft : final;
+    }
+  } else g = await askGroq(messages, mode.models, mode.effort, mode.max);
   if (g.error) {
     const hdr = g.retryAfter ? { "Retry-After": String(g.retryAfter) } : {};
     return reply(req, g.status || 502, { error: g.error }, hdr);
   }
   const text = tidy(g.text);
   if (!text) return reply(req, 502, { error: "groq_bos" });
-  return reply(req, 200, { reply: text.slice(0, 8000), guard: "ok", model: g.model, left: q.left });
+  return reply(req, 200, { reply: text.slice(0, 8000), guard: "ok", model: g.model, mode: modeName, left: q.left });
 }
 
 Deno.serve(async (req) => { try { return await handle(req); } catch (_) { return reply(req, 500, { error: "sunucu_hatasi" }); } });
