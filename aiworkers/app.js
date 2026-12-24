@@ -15,8 +15,8 @@
   };
 
   // ------------------------------------------------------------------ metinler
-  const AV = window.AW_AVATAR;
-  const ORDER = ["planner", "translator", "writer", "social"];
+  const AV = window.AW_AVATAR, AF = window.AW_FILES;
+  const ORDER = ["planner", "translator", "writer", "social", "notes", "sheet", "career", "tutor"];
   const T = {
     tr: {
       dir: "ltr", hTitle: "Günlük işlerin için yapay zekâ elemanları", hSub: "Bir gün ya da bir hafta kirala, işi ona bırak. Şu an tamamen ücretsiz.",
@@ -91,8 +91,40 @@
       ar: { name: "مساعد التواصل الاجتماعي", job: "يقترح أفكار المنشورات والتعليقات والوسوم.", ex: ["٣ منشورات إنستغرام لمقهاي", "نص ترويجي قصير لهذا المنتج"],
         starters: ["اقترح ٣ منشورات إنستغرام لهذا الأسبوع لمقهى صغير.", "اكتب منشورًا قصيرًا على لينكدإن للإعلان عن مشروعي الجديد.", "أعطني فكرة ومخططًا لفيديو ريلز مدته ٣٠ ثانية."], opts: { instagram: "Instagram", x: "X", linkedin: "LinkedIn", tiktok: "TikTok" } },
     },
+    notes: {
+      tr: { name: "Toplantı ve Not Asistanı", job: "Dağınık notlarını özet, yapılacaklar listesi ve tutanağa çevirir.", ex: ["Toplantı notlarımı özetle", "Kimin ne yapacağını tablo yap"],
+        starters: ["Şu notlardan bir özet ve yapılacaklar listesi çıkar: ", "Haftalık ekip toplantısı için boş bir tutanak şablonu hazırla.", "Şu uzun metni 5 maddede özetle: "], opts: {"summary": "Özet", "actions": "Yapılacaklar", "minutes": "Tutanak"} },
+      en: { name: "Meeting & Notes Assistant", job: "Turns messy notes into summaries, action lists and minutes.", ex: ["Summarize my meeting notes", "Make a who-does-what table"],
+        starters: ["Make a summary and action list from these notes: ", "Prepare a blank minutes template for a weekly team meeting.", "Summarize this long text in 5 points: "], opts: {"summary": "Summary", "actions": "Actions", "minutes": "Minutes"} },
+      ar: { name: "مساعد الاجتماعات والملاحظات", job: "يحوّل ملاحظاتك المبعثرة إلى ملخص وقائمة مهام ومحضر.", ex: ["لخّص ملاحظات اجتماعي", "اعمل جدولًا بمن يفعل ماذا"],
+        starters: ["استخرج ملخصًا وقائمة مهام من هذه الملاحظات: ", "أعدّ قالب محضر فارغًا لاجتماع الفريق الأسبوعي.", "لخّص هذا النص الطويل في ٥ نقاط: "], opts: {"summary": "ملخص", "actions": "مهام", "minutes": "محضر"} },
+    },
+    sheet: {
+      tr: { name: "Tablo Uzmanı", job: "Bütçe, liste ve takip tabloları kurar; Excel formüllerini açıklar.", ex: ["Aylık bütçe tablosu yap", "İndirmeye hazır Excel dosyası al"],
+        starters: ["Toplam formüllü bir aylık ev bütçesi tablosu hazırla.", "Küçük bir dükkân için stok takip tablosu yap.", "Excel'de bir sütunun ortalamasını nasıl alırım?"], opts: {"table": "Tablo", "formula": "Formül"} },
+      en: { name: "Spreadsheet Expert", job: "Builds budgets, lists and trackers, and explains Excel formulas.", ex: ["Make a monthly budget table", "Download it as an Excel file"],
+        starters: ["Make a monthly household budget table with total formulas.", "Create a stock tracking table for a small shop.", "How do I average a column in Excel?"], opts: {"table": "Table", "formula": "Formula"} },
+      ar: { name: "خبير الجداول", job: "ينشئ جداول الميزانية والقوائم والمتابعة ويشرح صيغ Excel.", ex: ["أعدّ جدول ميزانية شهرية", "نزّله كملف Excel"],
+        starters: ["أعدّ جدول ميزانية منزلية شهرية مع صيغ المجموع.", "أنشئ جدول متابعة مخزون لمتجر صغير.", "كيف أحسب متوسط عمود في Excel؟"], opts: {"table": "جدول", "formula": "صيغة"} },
+    },
+    career: {
+      tr: { name: "Kariyer Koçu", job: "CV ve ön yazı hazırlar, mülakata seni çalıştırır.", ex: ["CV'mi Word dosyası yap", "Benimle mülakat provası yap"],
+        starters: ["Bana sorular sorarak bir CV hazırlamama yardım et.", "Satış danışmanlığı başvurusu için ön yazı yaz.", "Benimle iş görüşmesi provası yap, soruları tek tek sor."], opts: {"cv": "CV", "cover": "Ön yazı", "interview": "Mülakat"} },
+      en: { name: "Career Coach", job: "Prepares your CV and cover letter and rehearses interviews.", ex: ["Turn my CV into a Word file", "Run a mock interview"],
+        starters: ["Help me build a CV by asking me questions.", "Write a cover letter for a sales assistant job.", "Run a mock job interview with me, one question at a time."], opts: {"cv": "CV", "cover": "Cover letter", "interview": "Interview"} },
+      ar: { name: "مدرب المسيرة المهنية", job: "يعدّ سيرتك الذاتية ورسالة التقديم ويدرّبك على المقابلات.", ex: ["حوّل سيرتي الذاتية إلى ملف Word", "أجرِ معي مقابلة تجريبية"],
+        starters: ["ساعدني في إعداد سيرة ذاتية بطرح أسئلة عليّ.", "اكتب رسالة تقديم لوظيفة مساعد مبيعات.", "أجرِ معي مقابلة عمل تجريبية، سؤالًا سؤالًا."], opts: {"cv": "سيرة ذاتية", "cover": "رسالة تقديم", "interview": "مقابلة"} },
+    },
+    tutor: {
+      tr: { name: "Ders Koçu", job: "Konuları sade anlatır, soru sorar ve çalışma planı yapar.", ex: ["Bana yüzde hesabını anlat", "İngilizce kelime testi yap"],
+        starters: ["Yüzde hesabını günlük örneklerle anlat.", "İngilizce A2 seviyesinde 5 soruluk bir test yap.", "Bir sınav için 2 haftalık çalışma planı tablosu hazırla."], opts: {"simple": "Sade anlat", "detail": "Ayrıntılı", "quiz": "Test et"} },
+      en: { name: "Study Coach", job: "Explains topics simply, quizzes you and plans your study.", ex: ["Explain percentages to me", "Give me a vocabulary quiz"],
+        starters: ["Explain percentages with everyday examples.", "Give me a 5-question A2 English quiz.", "Make a 2-week study plan table for an exam."], opts: {"simple": "Simple", "detail": "Detailed", "quiz": "Quiz me"} },
+      ar: { name: "مدرب الدراسة", job: "يشرح المواضيع ببساطة ويختبرك ويخطط لدراستك.", ex: ["اشرح لي النسبة المئوية", "اختبرني في المفردات"],
+        starters: ["اشرح النسبة المئوية بأمثلة يومية.", "أعطني اختبار إنجليزية من ٥ أسئلة بمستوى A2.", "أعدّ جدول خطة دراسة لأسبوعين قبل الامتحان."], opts: {"simple": "ببساطة", "detail": "بالتفصيل", "quiz": "اختبرني"} },
+    },
   };
-  const OPT_KEYS = { planner: ["day", "week"], translator: ["tr", "en", "ar"], writer: ["formal", "friendly", "short"], social: ["instagram", "x", "linkedin", "tiktok"] };
+  const OPT_KEYS = { planner: ["day", "week"], translator: ["tr", "en", "ar"], writer: ["formal", "friendly", "short"], social: ["instagram", "x", "linkedin", "tiktok"], notes: ["summary", "actions", "minutes"], sheet: ["table", "formula"], career: ["cv", "cover", "interview"], tutor: ["simple", "detail", "quiz"] };
 
   // ------------------------------------------------------------------ durum
   const S = { lang: "tr", uid: "anon", route: "", rent: {}, hist: [], opt: {}, busy: false, accepted: false, voice: "", voiceRun: 0 };
@@ -139,7 +171,25 @@
   }
 
   // ------------------------------------------------------------------ sohbet odası
-  function bubble(role, text, cls) { const b = el("div", "b " + (role === "user" ? "u" : "a") + (cls ? " " + cls : ""), clean(text)); b.setAttribute("dir", "auto"); return b; }
+  function bubble(role, text, cls) { const b = el("div", "b " + (role === "user" ? "u" : "a") + (cls ? " " + cls : "")); b.setAttribute("dir", "auto");
+    if (role === "user" || cls || !AF.tables(text).length) { b.textContent = clean(text); return b; }
+    b.classList.add("has-table");
+    AF.parse(clean(text)).forEach((p) => {
+      if (p.type === "text") { const t = p.lines.join("\n").trim(); if (t) b.appendChild(el("div", "", t)); return; }
+      const wrap = el("div", "tw"), tb = el("table");
+      p.rows.forEach((r, i) => { const tr = el("tr"); r.forEach((c) => tr.appendChild(el(i ? "td" : "th", "", c))); tb.appendChild(tr); });
+      wrap.appendChild(tb); b.appendChild(wrap);
+    });
+    return b;
+  }
+  function actions(id, text) {
+    const bar = el("div", "bar"); bar.appendChild(copyBtn(text));
+    const name = () => "aiworkers-" + id + "-" + new Date().toISOString().slice(0, 10);
+    const btn = (label, ext, make) => { const b = el("button", "cp dl " + ext, "⤓ " + label); b.type = "button"; b.addEventListener("click", () => { const blob = make(clean(text)); if (blob) AF.save(blob, name() + "." + ext); }); bar.appendChild(b); };
+    btn("Word", "docx", AF.docx);
+    if (AF.tables(text).length) btn("Excel", "xlsx", AF.xlsx);
+    return bar;
+  }
   function copyBtn(text) {
     const b = el("button", "cp", "⧉ " + tx().copy); b.type = "button";
     b.addEventListener("click", async () => {
@@ -157,7 +207,7 @@
   function renderMsgs() {
     const box = $("#msgs"); box.textContent = ""; const id = S.route, t = tx();
     if (!S.hist.length) box.appendChild(row(id, bubble("assistant", t.intro(wx(id).name), "intro")));
-    S.hist.forEach((m) => { const txt = m.role === "assistant" ? tidy(m.content) : m.content; box.appendChild(m.role === "assistant" ? row(id, bubble(m.role, txt), copyBtn(txt)) : bubble(m.role, txt)); });
+    S.hist.forEach((m) => { const txt = m.role === "assistant" ? tidy(m.content) : m.content; box.appendChild(m.role === "assistant" ? row(id, bubble(m.role, txt), actions(id, txt)) : bubble(m.role, txt)); });
     scrollEnd(); renderStarters();
   }
   function renderStarters() {
@@ -169,7 +219,7 @@
     const id = S.route, o = $("#opts"); o.textContent = "";
     const w = wx(id), keys = OPT_KEYS[id];
     const mk = (key, label) => { const b = el("button", "", label); b.type = "button"; b.setAttribute("aria-pressed", String((S.opt[id] || "") === key)); b.addEventListener("click", () => { S.opt[id] = key; store.set("aw_opt_" + id, key); renderOpts(); }); return b; };
-    if (id === "translator" || id === "writer") o.appendChild(mk("", tx().opt.auto));
+    if (id !== "planner" && id !== "social") o.appendChild(mk("", tx().opt.auto));
     keys.forEach((k) => o.appendChild(mk(k, w.opts[k])));
   }
   function renderRoomHead() {
@@ -243,15 +293,16 @@
     if (S.busy) return; const id = S.route; setBusy(true); showTyping();
     try {
       if (!A.enabled || !A.client) { showErr(tx().err.noauth, "", false); return; }
-      const win = S.hist.slice(-SEND_WINDOW).map((m) => ({ role: m.role, content: String(m.content).slice(0, 3000) }));
+      let win = S.hist.slice(-SEND_WINDOW).map((m) => ({ role: m.role, content: String(m.content).slice(0, 6000) }));
+      while (win.length > 1 && win.reduce((n, m) => n + m.content.length, 0) > 18000) win.shift();
       const payload = { worker: id, messages: win, lang: S.lang, option: S.opt[id] || "" };
       let token = await accessToken(false), r = await callFn(payload, token);
       if (r.status === 401) { token = await accessToken(true); if (token) r = await callFn(payload, token); }
       let j = null; try { j = await r.json(); } catch (e) { /* gövde yok */ }
       if (!r.ok) { showErr(errText(r.status, j && j.error, r.headers.get("retry-after")), (j && j.error) ? "HTTP " + r.status + " · " + j.error : "HTTP " + r.status, r.status !== 401 && r.status !== 404); return; }
       if (!j || typeof j.reply !== "string" || !j.reply.trim()) { showErr(tx().err.generic, "", true); return; }
-      if (S.route === id) { S.hist.push({ role: "assistant", content: j.reply.slice(0, 6000) }); store.set(histKey(id), S.hist.slice(-MAX_HIST)); hideTyping(); renderMsgs(); }
-      else { const h = store.get(histKey(id), []); h.push({ role: "assistant", content: j.reply.slice(0, 6000) }); store.set(histKey(id), h.slice(-MAX_HIST)); }
+      if (S.route === id) { S.hist.push({ role: "assistant", content: j.reply.slice(0, 8000) }); store.set(histKey(id), S.hist.slice(-MAX_HIST)); hideTyping(); renderMsgs(); }
+      else { const h = store.get(histKey(id), []); h.push({ role: "assistant", content: j.reply.slice(0, 8000) }); store.set(histKey(id), h.slice(-MAX_HIST)); }
     } catch (e) { showErr(e && e.name === "AbortError" ? tx().err.busy : tx().err.net, "", true); }
     finally { hideTyping(); setBusy(false); }
   }

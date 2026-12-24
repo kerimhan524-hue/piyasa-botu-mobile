@@ -20,8 +20,20 @@
     social: `<path d="M32 19v-7" stroke="#d4486a" stroke-width="3" stroke-linecap="round"/><path d="M32 13.500c-9-5-6.500-12-3-11 1.600.4 2.600 1.600 3 2.800.4-1.200 1.400-2.400 3-2.800 3.500-1 6 6-3 11z" fill="#ff5c7f"/>
       <rect x="9" y="18" width="46" height="40" rx="18" fill="#ff8fa8"/><ellipse cx="7" cy="40" rx="4" ry="7" fill="#ff5c7f"/><ellipse cx="57" cy="40" rx="4" ry="7" fill="#ff5c7f"/>
       ${eyes(36, 23, 41)}${cheeks(44, 18, 46)}<path d="M27 44q5 6 10 0" ${line}/>`,
+    // Toplantı ve not asistanı "Memo": köşesi kıvrık yapışkan not
+    notes: `<path d="M12 12h40a4 4 0 0 1 4 4v28L42 58H12a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4z" fill="#5fd0cb"/><path d="M56 44 42 58V48a4 4 0 0 1 4-4z" fill="#2f9e9a"/><circle cx="32" cy="12" r="6" fill="#ff6b6b"/><circle cx="30" cy="10" r="1.8" fill="#fff" opacity=".7"/>
+      ${eyes(32, 23, 41)}${cheeks(40, 18, 46)}<path d="M27 41q5 5 10 0" ${line}/>`,
+    // Tablo uzmanı "Kare": hücre çizgili yeşil kutu
+    sheet: `<rect x="8" y="10" width="48" height="48" rx="11" fill="#5cbf68"/><path d="M8 24h48M24 10v14M40 10v14" stroke="#e9f8ea" stroke-width="2.500"/>
+      ${eyes(36, 23, 41)}${cheeks(44, 18, 46)}<path d="M26 44q6 7 12 0z" fill="${INK}"/>`,
+    // Kariyer koçu "Yıldız": kravatlı yıldız
+    career: `<path d="M32 4l8 15 17 3-12 12 3 18-16-8-16 8 3-18L7 22l17-3z" fill="#ffcf4a" stroke="#ffcf4a" stroke-width="5" stroke-linejoin="round"/>
+      ${eyes(29, 26, 38)}${cheeks(35, 21, 43)}<path d="M28 36q4 4 8 0" ${line}/><path d="M29 42h6l-1.500 3 2.500 7-4 4-4-4 2.500-7z" fill="#3d568f"/>`,
+    // Ders koçu "Bilge": mezuniyet kepli küçük baykuş
+    tutor: `<path d="M12 26 16 14l10 8zM52 26l-4-12-10 8z" fill="#c9672c"/><ellipse cx="32" cy="40" rx="23" ry="21" fill="#e8894a"/><circle cx="24" cy="36" r="9" fill="#fff3e6"/><circle cx="40" cy="36" r="9" fill="#fff3e6"/>
+      ${eyes(36, 24, 40)}<path d="M28 44h8l-4 6z" fill="#ffc247"/><path d="M32 8 54 17 32 26 10 17z" fill="#33415c"/><path d="M50 18v11" stroke="#ffc247" stroke-width="2"/><circle cx="50" cy="30" r="2.500" fill="#ffc247"/>`,
   };
-  const NAMES = { planner: "Tik", translator: "Lingo", writer: "Damla", social: "Pıt" };
+  const NAMES = { planner: "Tik", translator: "Lingo", writer: "Damla", social: "Pıt", notes: "Memo", sheet: "Kare", career: "Yıldız", tutor: "Bilge" };
   window.AW_AVATAR = {
     name: (id) => NAMES[id] || "",
     el(id, cls) {
