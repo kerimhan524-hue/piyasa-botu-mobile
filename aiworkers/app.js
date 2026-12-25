@@ -16,7 +16,7 @@
 
   // ------------------------------------------------------------------ metinler
   const AV = window.AW_AVATAR, AF = window.AW_FILES;
-  const ORDER = ["seller", "language", "planner", "translator", "writer", "social", "notes", "sheet", "career", "tutor"];
+  const ORDER = ["quote", "appoint", "meal", "seller", "language", "planner", "translator", "writer", "social", "notes", "sheet", "career", "tutor"];
   const T = {
     tr: {
       dir: "ltr", hTitle: "Günlük işlerin için yapay zekâ elemanları", hSub: "Bir gün ya da bir hafta kirala, işi ona bırak. Şu an tamamen ücretsiz.",
@@ -59,6 +59,30 @@
     },
   };
   const W = {
+    quote: {
+      tr: { name: "Teklif Hazırlayıcı", job: "Anlattığın işi kalem kalem fiyat teklifine çevirir; Word ya da Excel verir.", ex: ["3 oda boya için teklif hazırla", "Gönderdiğim teklifi nazikçe hatırlat"],
+        starters: ["3 oda 1 salon boya, malzeme dahil. Teklif hazırla. Fiyatlarım: ", "Aylık sosyal medya yönetimi için teklif taslağı çıkar.", "Bir hafta önce teklif gönderdim, cevap gelmedi. Nazik bir takip mesajı yaz."], opts: { quote: "Teklif", followup: "Takip mesajı" } },
+      en: { name: "Quote Builder", job: "Turns your job description into an itemised quote in Word or Excel.", ex: ["Quote for painting 3 rooms", "Follow up on a quote politely"],
+        starters: ["Painting 3 rooms and a living room, materials included. Make a quote. My prices: ", "Draft a quote for monthly social media management.", "I sent a quote a week ago with no reply. Write a polite follow-up."], opts: { quote: "Quote", followup: "Follow-up" } },
+      ar: { name: "مُعدّ عروض الأسعار", job: "يحوّل وصف العمل إلى عرض سعر مفصّل بصيغة Word أو Excel.", ex: ["عرض سعر لدهان ٣ غرف", "تابع عرضًا بلطف"],
+        starters: ["دهان ٣ غرف وصالة مع المواد. جهّز عرض سعر. أسعاري: ", "أعدّ مسودة عرض لإدارة وسائل التواصل شهريًا.", "أرسلت عرضًا قبل أسبوع بلا رد. اكتب رسالة متابعة مهذبة."], opts: { quote: "عرض سعر", followup: "متابعة" } },
+    },
+    appoint: {
+      tr: { name: "Randevu ve Mesaj Asistanı", job: "Randevu onayı, hatırlatma, iptal ve fiyat sorularına hazır mesaj yazar.", ex: ["Yarınki randevuyu hatırlat", "İptal isteyen müşteriye cevap ver"],
+        starters: ["Yarın saat 14:00 randevusu için hatırlatma mesajı yaz.", "Randevumu iptal etmem gerekiyor diyen müşteriye nazik bir cevap yaz.", "Müşteri fiyat soruyor. Fiyatlarım: "], opts: { confirm: "Onay", remind: "Hatırlatma", change: "İptal / değişiklik", answer: "Soruya cevap" } },
+      en: { name: "Appointment Assistant", job: "Writes confirmations, reminders, cancellations and price replies.", ex: ["Remind about tomorrow's visit", "Answer a cancellation"],
+        starters: ["Write a reminder for tomorrow's 2 PM appointment.", "A customer needs to cancel. Write a kind reply.", "A customer asks about prices. My prices: "], opts: { confirm: "Confirm", remind: "Reminder", change: "Cancel / move", answer: "Answer" } },
+      ar: { name: "مساعد المواعيد والرسائل", job: "يكتب رسائل التأكيد والتذكير والإلغاء والرد على الأسعار.", ex: ["ذكّر بموعد الغد", "ردّ على طلب إلغاء"],
+        starters: ["اكتب تذكيرًا بموعد الغد الساعة ٢ ظهرًا.", "عميل يريد إلغاء موعده. اكتب ردًا لطيفًا.", "عميل يسأل عن الأسعار. أسعاري: "], opts: { confirm: "تأكيد", remind: "تذكير", change: "إلغاء / تغيير", answer: "رد على سؤال" } },
+    },
+    meal: {
+      tr: { name: "Yemek ve Alışveriş Planlayıcı", job: "Evdeki malzemelerle yemek önerir, eksikleri alışveriş listesine yazar.", ex: ["Yumurta, domates, biber var; ne pişireyim?", "Haftalık akşam yemeği listesi"],
+        starters: ["Evde şunlar var, akşama ne pişireyim: ", "4 kişilik, bütçe dostu bir haftalık akşam yemeği ve alışveriş listesi çıkar.", "30 dakikada hazır olacak 3 yemek öner."], opts: { quick: "Hızlı", budget: "Ekonomik", week: "Haftalık" } },
+      en: { name: "Meal Planner", job: "Suggests dishes from what you have and writes the shopping list.", ex: ["I have eggs, tomatoes, peppers", "A week of dinners"],
+        starters: ["Here is what I have, what can I cook tonight: ", "A budget week of dinners for 4 with a shopping list.", "Suggest 3 dishes ready in 30 minutes."], opts: { quick: "Quick", budget: "Budget", week: "Week" } },
+      ar: { name: "مخطِّط الوجبات والمشتريات", job: "يقترح أطباقًا مما لديك ويكتب قائمة المشتريات.", ex: ["لدي بيض وطماطم وفلفل", "عشاء لأسبوع"],
+        starters: ["لدي هذه المكونات، ماذا أطبخ الليلة: ", "عشاء اقتصادي لأسبوع لأربعة مع قائمة مشتريات.", "اقترح ٣ أطباق جاهزة خلال ٣٠ دقيقة."], opts: { quick: "سريع", budget: "اقتصادي", week: "أسبوعي" } },
+    },
     seller: {
       tr: { name: "Satıcı Asistanı", job: "Ürün başlığı, açıklaması, müşteri cevabı ve ürün listesi hazırlar.", ex: ["Ürünüm için başlık ve açıklama yaz", "Kızgın müşteriye nazik cevap hazırla"],
         starters: ["Şu ürün için ilan hazırla (özellikleri yazıyorum): ", "Müşterim \"kargom nerede\" diye yazdı. Nazik bir cevap hazırla.", "Maliyet, komisyon ve kargoyla kâr hesaplayan bir tablo yap."], opts: { listing: "Ürün ilanı", reply: "Müşteri cevabı", catalog: "Excel listesi" } },
@@ -140,7 +164,7 @@
         starters: ["اشرح النسبة المئوية بأمثلة يومية.", "أعطني اختبار إنجليزية من ٥ أسئلة بمستوى A2.", "أعدّ جدول خطة دراسة لأسبوعين قبل الامتحان."], opts: {"simple": "ببساطة", "detail": "بالتفصيل", "quiz": "اختبرني"} },
     },
   };
-  const OPT_KEYS = { seller: ["listing", "reply", "catalog"], language: ["en", "de", "es", "ar", "tr"], planner: ["day", "week"], translator: ["tr", "en", "ar"], writer: ["formal", "friendly", "short"], social: ["instagram", "x", "linkedin", "tiktok"], notes: ["summary", "actions", "minutes"], sheet: ["table", "formula"], career: ["cv", "cover", "interview"], tutor: ["simple", "detail", "quiz"] };
+  const OPT_KEYS = { quote: ["quote", "followup"], appoint: ["confirm", "remind", "change", "answer"], meal: ["quick", "budget", "week"], seller: ["listing", "reply", "catalog"], language: ["en", "de", "es", "ar", "tr"], planner: ["day", "week"], translator: ["tr", "en", "ar"], writer: ["formal", "friendly", "short"], social: ["instagram", "x", "linkedin", "tiktok"], notes: ["summary", "actions", "minutes"], sheet: ["table", "formula"], career: ["cv", "cover", "interview"], tutor: ["simple", "detail", "quiz"] };
 
   // ------------------------------------------------------------------ sürümler (mod): şimdilik hepsi ücretsiz
   const MODES = ["light", "medium", "hard"];
@@ -182,18 +206,18 @@
   const icon = (n) => { const s = el("span", "ico"); s.setAttribute("aria-hidden", "true"); s.innerHTML = '<svg viewBox="0 0 24 24">' + PATHS[n] + "</svg>"; return s; };
 
   // ------------------------------------------------------------------ ana sayfa: iş alanına göre gruplanmış eleman listesi
-  const GROUPS = [["sell", ["seller", "social"]], ["write", ["writer", "translator", "notes"]], ["plan", ["planner", "sheet"]], ["grow", ["career", "language", "tutor"]]];
-  const QUICK = [["writer", 1], ["seller", 1], ["planner", 0], ["sheet", 0]]; // [eleman, hazır örnek sırası]
+  const GROUPS = [["sell", ["quote", "appoint", "seller", "social"]], ["write", ["writer", "translator", "notes"]], ["plan", ["planner", "meal", "sheet"]], ["grow", ["career", "language", "tutor"]]];
+  const QUICK = [["writer", 1], ["seller", 1], ["planner", 0], ["quote", 0]]; // [eleman, hazır örnek sırası]
   const H = {
     tr: { h1: "Bugün hangi işi devretmek istiyorsun?", sub: "Bir işe dokun, ilgili eleman açılsın. Şu an hepsi ücretsiz.", all: "Tüm elemanlar", rent: "Kirala", one: "1 gün", week: "1 hafta", side: "Elemanlar",
-      groups: { sell: "Satış ve pazarlama", write: "Yazı ve çeviri", plan: "Plan ve hesap", grow: "Kariyer ve öğrenme" },
-      quick: ["Nazik bir e-posta yazdır", "Müşterine cevap hazırlat", "Haftanı planlat", "Stok tablosu kurdur"] },
+      groups: { sell: "İşini yürüt", write: "Yazı ve çeviri", plan: "Plan ve hesap", grow: "Kariyer ve öğrenme" },
+      quick: ["Nazik bir e-posta yazdır", "Müşterine cevap hazırlat", "Haftanı planlat", "Fiyat teklifi hazırlat"] },
     en: { h1: "What would you like to hand off today?", sub: "Pick a task and the right worker opens. Everything is free for now.", all: "All workers", rent: "Rent", one: "1 day", week: "1 week", side: "Workers",
-      groups: { sell: "Sales and marketing", write: "Writing and translation", plan: "Planning and numbers", grow: "Career and learning" },
-      quick: ["Write a polite email", "Answer a customer", "Plan my week", "Build a stock table"] },
+      groups: { sell: "Run your business", write: "Writing and translation", plan: "Planning and numbers", grow: "Career and learning" },
+      quick: ["Write a polite email", "Answer a customer", "Plan my week", "Build a price quote"] },
     ar: { h1: "ما المهمة التي تريد تسليمها اليوم؟", sub: "اختر مهمة فيفتح الموظف المناسب. كل شيء مجاني حاليًا.", all: "كل الموظفين", rent: "استأجر", one: "يوم", week: "أسبوع", side: "الموظفون",
-      groups: { sell: "المبيعات والتسويق", write: "الكتابة والترجمة", plan: "التخطيط والحساب", grow: "المهنة والتعلّم" },
-      quick: ["اكتب بريدًا مهذبًا", "جهّز ردًا لعميل", "خطّط لأسبوعي", "أنشئ جدول مخزون"] },
+      groups: { sell: "إدارة عملك", write: "الكتابة والترجمة", plan: "التخطيط والحساب", grow: "المهنة والتعلّم" },
+      quick: ["اكتب بريدًا مهذبًا", "جهّز ردًا لعميل", "خطّط لأسبوعي", "جهّز عرض سعر"] },
   };
   function quickTask(id, i) {
     if (!active(id)) { S.rent[id] = Date.now() + DAY; saveRent(); }

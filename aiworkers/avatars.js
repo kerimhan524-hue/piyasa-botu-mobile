@@ -32,6 +32,15 @@
     // Ders koçu "Bilge": mezuniyet kepli küçük baykuş
     tutor: `<path d="M12 26 16 14l10 8zM52 26l-4-12-10 8z" fill="#c9672c"/><ellipse cx="32" cy="40" rx="23" ry="21" fill="#e8894a"/><circle cx="24" cy="36" r="9" fill="#fff3e6"/><circle cx="40" cy="36" r="9" fill="#fff3e6"/>
       ${eyes(36, 24, 40)}<path d="M28 44h8l-4 6z" fill="#ffc247"/><path d="M32 8 54 17 32 26 10 17z" fill="#33415c"/><path d="M50 18v11" stroke="#ffc247" stroke-width="2"/><circle cx="50" cy="30" r="2.500" fill="#ffc247"/>`,
+    // Teklif hazırlayıcı "Teko": kıskaçlı teklif panosu
+    quote: `<rect x="10" y="10" width="44" height="50" rx="9" fill="#2f9e74"/><rect x="16" y="18" width="32" height="36" rx="5" fill="#f2fbf7"/><rect x="23" y="4" width="18" height="12" rx="4" fill="#1d6b4f"/>
+      ${eyes(32, 25, 39)}${cheeks(39, 21, 43)}<path d="M28 40q4 4 8 0" ${line}/><path d="M23 49h18" stroke="#2f9e74" stroke-width="2.500" stroke-linecap="round"/>`,
+    // Randevu asistanı "Çan": küçük zil
+    appoint: `<circle cx="32" cy="9" r="5" fill="#d98a00"/><path d="M32 11c13 0 19 10 19 23v9l6 9H7l6-9v-9c0-13 6-23 19-23z" fill="#ffc63d"/><path d="M25 55a7 6 0 0 0 14 0z" fill="#d98a00"/>
+      ${eyes(32, 25, 39)}${cheeks(40, 20, 44)}<path d="M27 40q5 6 10 0" ${line}/>`,
+    // Yemek planlayıcı "Fokur": buharı tüten tencere
+    meal: `<path d="M24 14q-5-4 0-9M34 14q-5-4 0-9M44 14q-5-4 0-9" fill="none" stroke="#9aa6b2" stroke-width="2.500" stroke-linecap="round"/><rect x="9" y="19" width="46" height="8" rx="4" fill="#a93226"/><path d="M12 26h40v22a11 11 0 0 1-11 11H23a11 11 0 0 1-11-11z" fill="#e0533f"/><path d="M12 33H5v7h7M52 33h7v7h-7" fill="none" stroke="#a93226" stroke-width="4" stroke-linejoin="round"/>
+      ${eyes(39, 24, 40)}${cheeks(47, 19, 45)}<path d="M26 47q6 7 12 0z" fill="${INK}"/>`,
     // Satıcı asistanı "Fiko": ipli fiyat etiketi
     seller: `<path d="M32 12C30 2 46 2 44 12" fill="none" stroke="#8c3b20" stroke-width="2.500" stroke-linecap="round"/><path d="M32 7 52 22a6 6 0 0 1 2 5v25a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8V27a6 6 0 0 1 2-5z" fill="#ff7a59"/><circle cx="32" cy="18" r="4" fill="#fff3ee"/>
       ${eyes(36, 23, 41)}${cheeks(44, 18, 46)}<path d="M26 44q6 7 12 0z" fill="${INK}"/><path d="M22 54h20" stroke="#fff3ee" stroke-width="2.500" stroke-linecap="round" stroke-dasharray="3 4"/>`,
@@ -39,7 +48,7 @@
     language: `<path d="M32 14c-2-8 2-12 8-12-2 3-2 5 0 8 3-4 7-4 10-2-5 1-7 4-8 8z" fill="#ff5c5c"/><ellipse cx="32" cy="36" rx="23" ry="24" fill="#6c63e8"/><ellipse cx="32" cy="47" rx="14" ry="11" fill="#c9c5ff"/><ellipse cx="9" cy="41" rx="5" ry="10" fill="#4a42bd" transform="rotate(18 9 41)"/><ellipse cx="55" cy="41" rx="5" ry="10" fill="#4a42bd" transform="rotate(-18 55 41)"/>
       <circle cx="23" cy="30" r="8" fill="#fff"/><circle cx="41" cy="30" r="8" fill="#fff"/>${eyes(30, 23, 41)}<path d="M26 37q6-4 12 0l-6 11z" fill="#ffb02e"/>`,
   };
-  const NAMES = { seller: "Fiko", language: "Poli", planner: "Tik", translator: "Lingo", writer: "Damla", social: "Pıt", notes: "Memo", sheet: "Kare", career: "Yıldız", tutor: "Bilge" };
+  const NAMES = { quote: "Teko", appoint: "Çan", meal: "Fokur", seller: "Fiko", language: "Poli", planner: "Tik", translator: "Lingo", writer: "Damla", social: "Pıt", notes: "Memo", sheet: "Kare", career: "Yıldız", tutor: "Bilge" };
   // canlılık: gözler imleci (ya da dokunulan yeri) izler, dokununca karakter zıplayıp döner
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   let px = 0, py = 0, queued = false;
