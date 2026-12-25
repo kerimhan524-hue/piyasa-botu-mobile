@@ -16,7 +16,7 @@
 
   // ------------------------------------------------------------------ metinler
   const AV = window.AW_AVATAR, AF = window.AW_FILES;
-  const ORDER = ["planner", "translator", "writer", "social", "notes", "sheet", "career", "tutor"];
+  const ORDER = ["seller", "language", "planner", "translator", "writer", "social", "notes", "sheet", "career", "tutor"];
   const T = {
     tr: {
       dir: "ltr", hTitle: "Günlük işlerin için yapay zekâ elemanları", hSub: "Bir gün ya da bir hafta kirala, işi ona bırak. Şu an tamamen ücretsiz.",
@@ -59,6 +59,22 @@
     },
   };
   const W = {
+    seller: {
+      tr: { name: "Satıcı Asistanı", job: "Ürün başlığı, açıklaması, müşteri cevabı ve ürün listesi hazırlar.", ex: ["Ürünüm için başlık ve açıklama yaz", "Kızgın müşteriye nazik cevap hazırla"],
+        starters: ["Şu ürün için ilan hazırla (özellikleri yazıyorum): ", "Müşterim \"kargom nerede\" diye yazdı. Nazik bir cevap hazırla.", "Maliyet, komisyon ve kargoyla kâr hesaplayan bir tablo yap."], opts: { listing: "Ürün ilanı", reply: "Müşteri cevabı", catalog: "Excel listesi" } },
+      en: { name: "Seller Assistant", job: "Writes product titles, descriptions, customer replies and product lists.", ex: ["Write a title and description for my product", "Reply politely to an upset customer"],
+        starters: ["Make a listing for this product (features follow): ", "A customer asks \"where is my parcel\". Write a polite reply.", "Make a profit table with cost, commission and shipping."], opts: { listing: "Listing", reply: "Customer reply", catalog: "Excel list" } },
+      ar: { name: "مساعد البائع", job: "يكتب عناوين المنتجات ووصفها وردود العملاء وقوائم المنتجات.", ex: ["اكتب عنوانًا ووصفًا لمنتجي", "ردّ بلطف على عميل منزعج"],
+        starters: ["أعدّ إعلانًا لهذا المنتج (المواصفات): ", "يسأل عميلي \"أين طردي؟\" اكتب ردًا مهذبًا.", "أعدّ جدول ربح يشمل التكلفة والعمولة والشحن."], opts: { listing: "إعلان منتج", reply: "رد على عميل", catalog: "قائمة Excel" } },
+    },
+    language: {
+      tr: { name: "Dil Eğitimcisi", job: "Konuşma pratiği yaptırır, hatalarını düzeltir, kısa dersler verir.", ex: ["Otelde İngilizce konuşma provası", "Cümlelerimdeki hataları düzelt"],
+        starters: ["Kafede sipariş veriyormuşum gibi benimle pratik yap.", "Seviyemi 5 kısa soruyla belirle.", "Bugün bana 10 dakikalık bir mini ders ver."], opts: { en: "İngilizce", de: "Almanca", es: "İspanyolca", ar: "Arapça", tr: "Türkçe" } },
+      en: { name: "Language Tutor", job: "Practises conversation with you, corrects mistakes, gives mini lessons.", ex: ["Rehearse a hotel check-in", "Correct my sentences"],
+        starters: ["Practise with me as if I'm ordering at a café.", "Find my level with 5 short questions.", "Give me a 10-minute mini lesson."], opts: { en: "English", de: "German", es: "Spanish", ar: "Arabic", tr: "Turkish" } },
+      ar: { name: "معلّم اللغات", job: "يتدرّب معك على المحادثة ويصحّح أخطاءك ويعطيك دروسًا قصيرة.", ex: ["تدريب على تسجيل الدخول في فندق", "صحّح جملي"],
+        starters: ["تدرّب معي كأنني أطلب في مقهى.", "حدّد مستواي بخمسة أسئلة قصيرة.", "أعطني درسًا مصغرًا لعشر دقائق."], opts: { en: "الإنجليزية", de: "الألمانية", es: "الإسبانية", ar: "العربية", tr: "التركية" } },
+    },
     planner: {
       tr: { name: "Günlük Planlayıcı", job: "Dağınık işlerini saat saat, gerçekçi bir plana çevirir.", ex: ["Bugün 5 işim var, plan yap", "Haftalık yemek ve alışveriş listesi hazırla"],
         starters: ["Bugün şunları yapmam lazım: rapor, market, spor, 3 telefon. Plan yap.", "Bu hafta için dengeli bir çalışma ve dinlenme programı hazırla.", "4 kişilik haftalık yemek listesi ve alışveriş listesi çıkar."], opts: { day: "Bugün", week: "Bu hafta" } },
@@ -124,7 +140,7 @@
         starters: ["اشرح النسبة المئوية بأمثلة يومية.", "أعطني اختبار إنجليزية من ٥ أسئلة بمستوى A2.", "أعدّ جدول خطة دراسة لأسبوعين قبل الامتحان."], opts: {"simple": "ببساطة", "detail": "بالتفصيل", "quiz": "اختبرني"} },
     },
   };
-  const OPT_KEYS = { planner: ["day", "week"], translator: ["tr", "en", "ar"], writer: ["formal", "friendly", "short"], social: ["instagram", "x", "linkedin", "tiktok"], notes: ["summary", "actions", "minutes"], sheet: ["table", "formula"], career: ["cv", "cover", "interview"], tutor: ["simple", "detail", "quiz"] };
+  const OPT_KEYS = { seller: ["listing", "reply", "catalog"], language: ["en", "de", "es", "ar", "tr"], planner: ["day", "week"], translator: ["tr", "en", "ar"], writer: ["formal", "friendly", "short"], social: ["instagram", "x", "linkedin", "tiktok"], notes: ["summary", "actions", "minutes"], sheet: ["table", "formula"], career: ["cv", "cover", "interview"], tutor: ["simple", "detail", "quiz"] };
 
   // ------------------------------------------------------------------ sürümler (mod): şimdilik hepsi ücretsiz
   const MODES = ["light", "medium", "hard"];
@@ -279,8 +295,10 @@
       return await fetch(FN_URL, { method: "POST", signal: ctl.signal, headers, body: form ? payload : JSON.stringify(payload) }); }
     finally { clearTimeout(tm); }
   }
+  const OLD = { tr: "Sunucu fonksiyonu eski sürümde. Supabase'de aiworkers-chat'i güncelle.", en: "The server function is out of date. Update aiworkers-chat in Supabase.", ar: "دالة الخادم قديمة. حدّث aiworkers-chat في Supabase." };
   function errText(status, code, ra) {
     const e = tx().err;
+    if (code === "eleman_yok") return OLD[S.lang];
     if (status === 401) return e.auth; if (status === 404) return e.nofn;
     if (status === 429) return code === "gunluk_limit" ? e.daily : e.hourly(Math.max(1, Math.ceil((Number(ra) || 600) / 60)));
     if (status === 503) return code === "gunluk_kota" ? e.quota : e.busy;
@@ -385,7 +403,7 @@
     document.querySelectorAll("#langs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.l === S.lang)));
     $("#outBtn").textContent = t.menuOut; $("#who").textContent = A.user && A.user.email ? t.who(A.user.email) : "";
     $("#nTitle").textContent = t.nTitle; $("#nOk").textContent = t.nOk; const ul = $("#nList"); ul.textContent = ""; t.nList.forEach((x) => ul.appendChild(el("li", "", x)));
-    $("#inp").placeholder = t.ph; $("#rFoot").textContent = t.foot; $("#mDrop").textContent = (S.drop ? "✓ " : "") + M[S.lang].drop; renderModes();
+    $("#inp").placeholder = t.ph; $("#rFoot").textContent = t.foot; $("#mDrop").textContent = (S.drop ? "✓ " : "") + M[S.lang].drop; renderModes(); if (window.AW_DROPCHAT) window.AW_DROPCHAT.refresh();
   }
   function renderAll() { if (S.route) { renderRoomHead(); renderOpts(); renderMsgs(); } else renderHome(); }
   function route() {
@@ -395,7 +413,21 @@
   function tick() { if (S.route) updRoomState(); else renderHome(); }
   function toggleMenu(open) { const m = $("#menu"), b = $("#menuBtn"); m.hidden = !open; b.setAttribute("aria-expanded", String(open)); }
 
+  // Damlacık sohbeti: aynı sunucu fonksiyonu, "drop" elemanı
+  async function askDrop(messages) {
+    if (!A.enabled || !A.client) return { error: tx().err.noauth };
+    const payload = { worker: "drop", messages, lang: S.lang };
+    try {
+      let token = await accessToken(false), r = await callFn(payload, token);
+      if (r.status === 401) { token = await accessToken(true); if (token) r = await callFn(payload, token); }
+      let j = null; try { j = await r.json(); } catch (e) { /* gövde yok */ }
+      if (!r.ok) return { error: errText(r.status, j && j.error, r.headers.get("retry-after")) };
+      return j && typeof j.reply === "string" && j.reply.trim() ? { reply: tidy(j.reply) } : { error: tx().err.generic };
+    } catch (e) { return { error: tx().err.net }; }
+  }
+
   function start() {
+    if (window.AW_DROPCHAT) window.AW_DROPCHAT.init({ ask: askDrop, lang: () => S.lang, ready: () => S.accepted, clean });
     try { S.uid = (A.user && A.user.id ? String(A.user.id) : "anon").replace(/[^a-z0-9]/gi, "").slice(0, 8) || "anon"; } catch (e) { S.uid = "anon"; }
     const saved = store.get("aw_lang", ""); S.lang = T[saved] ? saved : (/^ar/i.test(navigator.language || "") ? "ar" : /^tr/i.test(navigator.language || "") ? "tr" : "en");
     S.rent = store.get(rentKey(), {}); if (!S.rent || typeof S.rent !== "object") S.rent = {};

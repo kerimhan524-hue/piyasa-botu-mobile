@@ -3,9 +3,9 @@
   "use strict";
   const SIZE = 52;
   const SAY = {
-    tr: { tap: ["Blup! Buradayım.", "Gıdıklandım!", "Bir bardak su içmeyi unutma.", "Sen yaz, ben eşlik ederim.", "Ufak bir esneme molası?"], busy: "Düşünüyor…", done: "Geldi!", err: "Hop, bir sorun oldu." },
-    en: { tap: ["Blub! I'm here.", "That tickles!", "Don't forget to drink water.", "You type, I'll keep you company.", "Quick stretch break?"], busy: "Thinking…", done: "Here it is!", err: "Oops, something went wrong." },
-    ar: { tap: ["بلوب! أنا هنا.", "هذا يدغدغ!", "لا تنسَ شرب الماء.", "اكتب وأنا أرافقك.", "استراحة تمدد قصيرة؟"], busy: "يفكّر…", done: "وصل الرد!", err: "أوه، حدثت مشكلة." },
+    tr: { busy: "Düşünüyor…", done: "Geldi!", err: "Hop, bir sorun oldu." },
+    en: { busy: "Thinking…", done: "Here it is!", err: "Oops, something went wrong." },
+    ar: { busy: "يفكّر…", done: "وصل الرد!", err: "أوه، حدثت مشكلة." },
   };
   const lang = () => SAY[document.documentElement.lang] || SAY.tr;
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -18,7 +18,7 @@
   const say = document.createElement("div"); say.id = "dropSay"; say.setAttribute("role", "status"); say.hidden = true;
   document.body.append(say, b);
   const pupils = b.querySelector(".pupils");
-  let on = true, x = 0, y = 0, tx = 0, ty = 0, raf = 0, homeTimer = 0, sayTimer = 0, n = 0;
+  let on = true, open = false, x = 0, y = 0, tx = 0, ty = 0, raf = 0, homeTimer = 0, sayTimer = 0;
   const clamp = (v, max) => Math.max(6, Math.min(max - SIZE - 6, v));
   // bekleme yeri: sohbette mod seçicinin hemen üstü (hiçbir düğmeyi kapatmasın), ana sayfada sağ alt köşe
   const dock = () => {
@@ -73,11 +73,12 @@
     b.classList.add("away"); clearTimeout(homeTimer); go(e.clientX - SIZE / 2, e.clientY - SIZE - 44); homeTimer = setTimeout(goHome, 2200);
   }, { passive: true });
   b.addEventListener("click", (e) => {
-    e.stopPropagation(); const list = lang().tap; talk(list[n++ % list.length], 2600);
+    e.stopPropagation(); say.hidden = true;
     b.classList.remove("boing"); void b.offsetWidth; b.classList.add("boing");
+    window.dispatchEvent(new CustomEvent("aw:drop-open"));
   });
   window.addEventListener("aw:state", (e) => {
-    if (!on) return; const s = e.detail;
+    if (!on || open) return; const s = e.detail;
     b.classList.toggle("thinking", s === "busy");
     if (s === "busy") talk(lang().busy, 0); else talk(s === "done" ? lang().done : lang().err, 1800);
   });
@@ -85,7 +86,9 @@
   window.addEventListener("scroll", yieldIfCovering, { passive: true });
   const start = dock(); x = tx = start.x; y = ty = start.y; paint(); yieldIfCovering();
   window.AW_DROP = {
-    set(v) { on = v; b.hidden = !v; say.hidden = true; if (v) goHome(); },
+    set(v) { on = v; b.hidden = !v || open; say.hidden = true; if (v) goHome(); },
+    chat(v) { open = v; b.hidden = v || !on; say.hidden = true; if (!v && on) goHome(); }, // sohbet açıkken gezinen balon gizlenir
+    icon: () => b.querySelector("svg").cloneNode(true),
     home: goHome,
   };
 })();

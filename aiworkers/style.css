@@ -6,6 +6,7 @@
   --hdr:rgba(243,245,244,.92); --shadow:0 1px 2px rgba(20,32,28,.06),0 8px 24px rgba(20,32,28,.06);
   --err-bg:#fdecea; --err-line:#f3b7b0; --err-text:#8a1c12;
   --w-planner:#9a5b0b; --w-translator:#2f66d0; --w-writer:#7b4bb7; --w-social:#c2415d;
+  --w-seller:#a93f1c; --w-language:#5148c4;
   --w-notes:#0e7c86; --w-sheet:#2e7d32; --w-career:#3d568f; --w-tutor:#b4531a;
 }
 @media (prefers-color-scheme:dark){:root{
@@ -14,6 +15,7 @@
   --hdr:rgba(14,19,17,.92); --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
   --err-bg:#2a1815; --err-line:#5a2d27; --err-text:#ffb9ae;
   --w-planner:#d9a24a; --w-translator:#7aa2ff; --w-writer:#b992ec; --w-social:#f08aa0;
+  --w-seller:#ff9a7d; --w-language:#a9a2ff;
   --w-notes:#5cc8d2; --w-sheet:#7fd083; --w-career:#9db4e8; --w-tutor:#f0a06a;
 }}
 *{box-sizing:border-box}
@@ -62,6 +64,7 @@ main:focus{outline:none}
 .card[data-w=writer]{--w:var(--w-writer)} .card[data-w=social]{--w:var(--w-social)}
 .card[data-w=notes]{--w:var(--w-notes)} .card[data-w=sheet]{--w:var(--w-sheet)}
 .card[data-w=career]{--w:var(--w-career)} .card[data-w=tutor]{--w:var(--w-tutor)}
+.card[data-w=seller]{--w:var(--w-seller)} .card[data-w=language]{--w:var(--w-language)}
 .band{position:relative;height:92px;background:var(--panel2);background:color-mix(in srgb,var(--w) 16%,var(--panel));border-bottom:1px solid var(--line)}
 .band::before{content:"";position:absolute;top:10px;left:50%;width:44px;height:9px;margin-left:-22px;border-radius:6px;background:var(--bg);border:1px solid var(--line)}
 .tag{position:absolute;inset-inline-end:14px;bottom:12px;display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-size:13px;font-weight:600;background:var(--panel);border:1px solid var(--line);color:var(--muted)}
@@ -199,3 +202,30 @@ main:focus{outline:none}
 #dropSay{position:fixed;left:0;top:0;z-index:40;max-width:220px;padding:7px 11px;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);font-size:13px;pointer-events:none}
 body.locked>#drop,body.locked>#dropSay,body:has(#notice:not([hidden])) #drop{display:none!important}
 @media(prefers-reduced-motion:reduce){#drop .body,#drop.thinking .body,#drop.boing svg{animation:none}}
+
+/* canlı karakterler */
+.av{cursor:pointer;transition:transform .18s ease}
+.av:hover{transform:translateY(-3px) rotate(-6deg) scale(1.08)}
+.av.pop{animation:pop .6s ease}
+@keyframes pop{30%{transform:scale(1.2,.8)}60%{transform:translateY(-9px) rotate(12deg) scale(.95,1.1)}}
+/* Damlacık sohbeti */
+#dchat{position:fixed;z-index:45;inset-inline-end:10px;bottom:10px;width:min(360px,calc(100vw - 20px));height:min(520px,calc(100dvh - 20px));display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:0 12px 40px rgba(0,0,0,.25);overflow:hidden}
+#dchat[hidden]{display:none}
+#dchat header{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+#dchat header svg{width:38px;height:38px;flex:none;overflow:visible}
+#dchat header div{flex:1;min-width:0}
+#dchat header small{display:block;color:var(--muted);font-size:12px}
+#dclose{width:40px;height:40px;border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer}
+#dmsgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.dm{max-width:85%;padding:9px 12px;border-radius:14px;background:var(--panel2);white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start;font-size:14.5px}
+.dm.u{align-self:flex-end;background:#1f7fb0;color:#fff}
+.dm.err{background:var(--err-bg);border:1px solid var(--err-line);color:var(--err-text)}
+#dchips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
+#dchips button{border:1px solid var(--line);background:none;color:var(--text);border-radius:99px;padding:7px 11px;font:inherit;font-size:13px;cursor:pointer}
+#dform{display:flex;gap:8px;padding:8px 10px;border-top:1px solid var(--line)}
+#dinp{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;font-size:16px;padding:9px 12px}
+#dsend{width:46px;border:0;border-radius:12px;background:#1f7fb0;color:#fff;font-size:17px;cursor:pointer}
+#dsend:disabled{opacity:.5}
+#dnote{margin:0;padding:0 12px 8px;font-size:11.5px;color:var(--muted);text-align:center}
+body.locked>#dchat{display:none!important}
+@media(prefers-reduced-motion:reduce){.av,.av.pop{animation:none;transition:none}.av:hover{transform:none}}
