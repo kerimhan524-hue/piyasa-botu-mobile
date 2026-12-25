@@ -173,31 +173,69 @@
     S.rent[id] = Math.min(base + days * DAY, Date.now() + MAX_RENT); saveRent(); renderAll();
   }
 
-  // ------------------------------------------------------------------ ana sayfa
+  // ------------------------------------------------------------------ simgeler (tek çizgi kalınlığı, emoji/karakter yok)
+  const PATHS = {
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    down: '<path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/>',
+  };
+  const icon = (n) => { const s = el("span", "ico"); s.setAttribute("aria-hidden", "true"); s.innerHTML = '<svg viewBox="0 0 24 24">' + PATHS[n] + "</svg>"; return s; };
+
+  // ------------------------------------------------------------------ ana sayfa: iş alanına göre gruplanmış eleman listesi
+  const GROUPS = [["sell", ["seller", "social"]], ["write", ["writer", "translator", "notes"]], ["plan", ["planner", "sheet"]], ["grow", ["career", "language", "tutor"]]];
+  const QUICK = [["writer", 1], ["seller", 1], ["planner", 0], ["sheet", 0]]; // [eleman, hazır örnek sırası]
+  const H = {
+    tr: { h1: "Bugün hangi işi devretmek istiyorsun?", sub: "Bir işe dokun, ilgili eleman açılsın. Şu an hepsi ücretsiz.", all: "Tüm elemanlar", rent: "Kirala", one: "1 gün", week: "1 hafta", side: "Elemanlar",
+      groups: { sell: "Satış ve pazarlama", write: "Yazı ve çeviri", plan: "Plan ve hesap", grow: "Kariyer ve öğrenme" },
+      quick: ["Nazik bir e-posta yazdır", "Müşterine cevap hazırlat", "Haftanı planlat", "Stok tablosu kurdur"] },
+    en: { h1: "What would you like to hand off today?", sub: "Pick a task and the right worker opens. Everything is free for now.", all: "All workers", rent: "Rent", one: "1 day", week: "1 week", side: "Workers",
+      groups: { sell: "Sales and marketing", write: "Writing and translation", plan: "Planning and numbers", grow: "Career and learning" },
+      quick: ["Write a polite email", "Answer a customer", "Plan my week", "Build a stock table"] },
+    ar: { h1: "ما المهمة التي تريد تسليمها اليوم؟", sub: "اختر مهمة فيفتح الموظف المناسب. كل شيء مجاني حاليًا.", all: "كل الموظفين", rent: "استأجر", one: "يوم", week: "أسبوع", side: "الموظفون",
+      groups: { sell: "المبيعات والتسويق", write: "الكتابة والترجمة", plan: "التخطيط والحساب", grow: "المهنة والتعلّم" },
+      quick: ["اكتب بريدًا مهذبًا", "جهّز ردًا لعميل", "خطّط لأسبوعي", "أنشئ جدول مخزون"] },
+  };
+  function quickTask(id, i) {
+    if (!active(id)) { S.rent[id] = Date.now() + DAY; saveRent(); }
+    S.prefill = wx(id).starters[i]; location.hash = "#/" + id;
+  }
+  function renderCard(id) {
+    const t = tx(), h = H[S.lang], w = wx(id), on = active(id);
+    const c = el("article", "card"); c.dataset.w = id;
+    const main = el("div", "cbody"), title = el("h3", "", w.name); title.appendChild(el("span", "nick", AV.name(id))); main.append(title, el("p", "job", w.job));
+    const acts = el("div", "acts");
+    if (on) {
+      const tag = el("span", "tag on"); tag.append(el("i"), document.createTextNode(t.working));
+      const open = el("a", "primary", t.open); open.href = "#/" + id;
+      const ex = el("div", "extend"), b1 = el("button", "", t.plus1), b7 = el("button", "", t.plus7); b1.type = b7.type = "button";
+      b1.addEventListener("click", () => rent(id, 1)); b7.addEventListener("click", () => rent(id, 7)); ex.append(b1, b7);
+      const meta = el("div", "meta"); meta.append(tag, el("span", "time", t.left(left(id))), ex);
+      main.appendChild(meta); acts.appendChild(open);
+    } else {
+      const b1 = el("button", "primary", h.one), b7 = el("button", "sec", h.week); b1.type = b7.type = "button";
+      b1.setAttribute("aria-label", t.d1 + ": " + w.name); b7.setAttribute("aria-label", t.d7 + ": " + w.name);
+      b1.addEventListener("click", () => rent(id, 1)); b7.addEventListener("click", () => rent(id, 7));
+      const pair = el("div", "pair"); pair.append(b1, b7); acts.append(el("span", "verb", h.rent), pair);
+    }
+    c.append(AV.el(id, "lg"), main, acts); return c;
+  }
   function renderHome() {
-    const t = tx(), g = $("#grid"); g.textContent = "";
-    $("#hTitle").textContent = t.hTitle; $("#hSub").textContent = t.hSub; $("#hFine").textContent = t.hFine + " " + t.mine;
-    ORDER.forEach((id) => {
-      const w = wx(id), on = active(id);
-      const c = el("article", "card"); c.dataset.w = id;
-      const band = el("div", "band"); const badge = AV.el(id, "lg");
-      const tag = el("span", "tag" + (on ? " on" : "")); tag.append(el("i"), document.createTextNode(on ? t.working : t.rentable)); band.append(badge, tag);
-      const body = el("div", "cbody"); const h = el("h2", "", w.name); h.appendChild(el("span", "nick", AV.name(id))); body.append(h, el("p", "job", w.job));
-      const ul = el("ul"); w.ex.forEach((x) => ul.appendChild(el("li", "", x))); body.appendChild(ul);
-      const acts = el("div", "acts");
-      if (on) {
-        acts.appendChild(el("span", "time", t.left(left(id))));
-        const open = el("a", "primary", t.open); open.href = "#/" + id; open.style.textDecoration = "none"; open.style.display = "inline-flex"; open.style.alignItems = "center";
-        const ex = el("div", "extend"); ex.append(document.createTextNode(t.extend + ":"));
-        const b1 = el("button", "", t.plus1), b7 = el("button", "", t.plus7); b1.type = b7.type = "button";
-        b1.addEventListener("click", () => rent(id, 1)); b7.addEventListener("click", () => rent(id, 7)); ex.append(b1, b7);
-        acts.append(open, ex);
-      } else {
-        const b1 = el("button", "primary", t.d1), b7 = el("button", "sec", t.d7); b1.type = b7.type = "button";
-        b1.addEventListener("click", () => rent(id, 1)); b7.addEventListener("click", () => rent(id, 7)); acts.append(b1, b7);
-      }
-      body.appendChild(acts); c.append(band, body); g.appendChild(c);
+    const t = tx(), h = H[S.lang], g = $("#grid"); g.textContent = "";
+    $("#hTitle").textContent = h.h1; $("#hSub").textContent = h.sub; $("#hFine").textContent = t.hFine + " " + t.mine; $("#allT").textContent = h.all;
+    const q = $("#quick"); q.textContent = "";
+    QUICK.forEach(([id, i], n) => { const b = el("button", ""); b.type = "button"; b.append(AV.el(id), el("span", "", h.quick[n])); b.addEventListener("click", () => quickTask(id, i)); q.appendChild(b); });
+    GROUPS.forEach(([key, ids]) => {
+      const sec = el("section", "group"); sec.appendChild(el("h2", "", h.groups[key]));
+      const list = el("div", "list"); ids.forEach((id) => list.appendChild(renderCard(id))); sec.appendChild(list); g.appendChild(sec);
     });
+  }
+  // geniş ekranda sohbetin yanında eleman listesi
+  function renderSide() {
+    const n = $("#side"); n.textContent = ""; n.setAttribute("aria-label", H[S.lang].side);
+    GROUPS.forEach(([, ids]) => ids.forEach((id) => {
+      const a = el("a", ""); a.href = "#/" + id; if (id === S.route) a.setAttribute("aria-current", "page");
+      a.append(AV.el(id), el("span", "", wx(id).name)); if (active(id)) a.appendChild(el("i")); n.appendChild(a);
+    }));
   }
 
   // ------------------------------------------------------------------ sohbet odası
@@ -212,23 +250,24 @@
     });
     return b;
   }
+  const cpLabel = (b, n, label) => b.replaceChildren(icon(n), el("span", "", label));
   function actions(id, text, mode) {
     const bar = el("div", "bar"); bar.appendChild(copyBtn(text));
     const name = () => "aiworkers-" + id + "-" + new Date().toISOString().slice(0, 10);
-    const btn = (label, ext, make) => { const b = el("button", "cp dl " + ext, "⤓ " + label); b.type = "button"; b.addEventListener("click", () => { const blob = make(clean(text)); if (blob) AF.save(blob, name() + "." + ext); }); bar.appendChild(b); };
+    const btn = (label, ext, make) => { const b = el("button", "cp dl " + ext); b.type = "button"; cpLabel(b, "down", label); b.addEventListener("click", () => { const blob = make(clean(text)); if (blob) AF.save(blob, name() + "." + ext); }); bar.appendChild(b); };
     btn("Word", "docx", AF.docx);
     if (AF.tables(text).length) btn("Excel", "xlsx", AF.xlsx);
     if (MODES.includes(mode)) bar.appendChild(el("span", "mtag", M[S.lang][mode][0]));
     return bar;
   }
   function copyBtn(text) {
-    const b = el("button", "cp", "⧉ " + tx().copy); b.type = "button";
+    const b = el("button", "cp"); b.type = "button"; cpLabel(b, "copy", tx().copy);
     b.addEventListener("click", async () => {
       let ok = false;
       try { await navigator.clipboard.writeText(clean(text)); ok = true; } catch (e) {
         try { const t = document.createElement("textarea"); t.value = clean(text); t.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(t); t.select(); ok = document.execCommand("copy"); t.remove(); } catch (e2) { /* yoksay */ }
       }
-      if (ok) { b.textContent = "✓ " + tx().copied; setTimeout(() => { b.textContent = "⧉ " + tx().copy; }, 1500); }
+      if (ok) { cpLabel(b, "check", tx().copied); setTimeout(() => cpLabel(b, "copy", tx().copy), 1500); }
     });
     return b;
   }
@@ -257,7 +296,7 @@
     const id = S.route, t = tx();
     $("#rName").textContent = wx(id).name; $("#back").textContent = t.back; $("#clearBtn").textContent = t.clear;
     $("#rBadge").replaceChildren(AV.el(id, "md")); $("#room").style.setProperty("--wc", "var(--w-" + id + ")");
-    updRoomState();
+    renderSide(); updRoomState();
   }
   function updRoomState() {
     const id = S.route; if (!id) return; const t = tx(), on = active(id);
@@ -278,6 +317,7 @@
     $("#home").hidden = true; $("#room").hidden = false;
     $("#inp").placeholder = tx().ph; $("#rFoot").textContent = tx().foot;
     renderRoomHead(); renderOpts(); renderMsgs(); window.scrollTo(0, 0); if (window.AW_DROP) window.AW_DROP.home();
+    if (S.prefill) { const i = $("#inp"); i.value = S.prefill; S.prefill = ""; autoGrow(); }
     if (active(id) && S.accepted) $("#inp").focus();
   }
   function openHome() { cancelRec(); S.route = ""; $("#room").hidden = true; $("#home").hidden = false; renderHome(); if (window.AW_DROP) window.AW_DROP.home(); }

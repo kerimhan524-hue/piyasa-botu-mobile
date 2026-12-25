@@ -18,9 +18,9 @@
 
   const box = el("section", "dchat"); box.hidden = true; box.setAttribute("role", "dialog");
   const head = el("header"), who = el("div"), name = el("b"), sub = el("small"), close = el("button", "dclose");
-  close.type = "button"; close.textContent = "✕"; who.append(name, sub);
+  close.type = "button"; close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>'; who.append(name, sub);
   const msgs = el("div", "dmsgs"), chips = el("div", "dchips"), form = el("form", "dform"), inp = el("input", "dinp"), send = el("button", "dsend"), note = el("p", "dnote");
-  msgs.setAttribute("aria-live", "polite"); inp.maxLength = 500; inp.autocomplete = "off"; send.type = "submit"; send.textContent = "➤"; send.setAttribute("aria-label", "Send");
+  msgs.setAttribute("aria-live", "polite"); inp.maxLength = 500; inp.autocomplete = "off"; send.type = "submit"; send.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>'; send.setAttribute("aria-label", "Send");
   form.append(inp, send); head.append(who, close); box.append(head, msgs, chips, form, note); document.body.appendChild(box);
   if (window.AW_DROP) head.prepend(window.AW_DROP.icon());
 

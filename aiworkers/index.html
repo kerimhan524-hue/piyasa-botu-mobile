@@ -9,17 +9,18 @@
 <meta name="description" content="Günlük işler için yapay zekâ elemanları. Bir gün ya da bir hafta kirala.">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="stylesheet" href="../auth.css">
+<link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <title>AIWorkers</title>
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#/" id="brand" aria-label="AIWorkers"><span class="mark" aria-hidden="true"></span><span>AIWorkers</span></a>
+  <a class="brand" href="#/" id="brand" aria-label="AIWorkers"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9"/><path d="m7 11 4.500 11L16 13l4.500 9L25 11"/></svg><span>AIWorkers</span></a>
   <div class="tools">
     <div class="langs" id="langs" role="group" aria-label="Language">
       <button type="button" data-l="tr">TR</button><button type="button" data-l="en">EN</button><button type="button" data-l="ar">عربي</button>
     </div>
-    <button id="menuBtn" type="button" class="icon" aria-label="Menu" aria-expanded="false">⋯</button>
+    <button id="menuBtn" type="button" class="icon" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
   </div>
 </header>
 <div id="menu" class="menu" hidden>
@@ -34,12 +35,16 @@
     <div class="hero">
       <h1 id="hTitle"></h1>
       <p id="hSub"></p>
+      <div id="quick"></div>
     </div>
+    <h2 class="all" id="allT"></h2>
     <div class="grid" id="grid"></div>
     <p class="fine" id="hFine"></p>
   </section>
 
   <section id="room" hidden>
+    <nav id="side"></nav>
+    <div class="chat">
     <div class="roomtop">
       <a class="back" href="#/" id="back"></a>
       <div class="rt-id"><span id="rBadge"></span><div><b id="rName"></b><span id="rTime" class="time"></span></div></div>
@@ -53,10 +58,11 @@
     <form id="composer" autocomplete="off">
       <textarea id="inp" rows="1" maxlength="1500" enterkeyhint="send"></textarea>
       <button id="mic" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-      <button id="send" type="submit" aria-label="Send">➤</button>
+      <button id="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
     </form>
     <p class="vstat" id="vstat" role="status"></p>
     <p class="foot" id="rFoot"></p>
+    </div>
   </section>
 </main>
 
