@@ -1,0 +1,86 @@
+@font-face{font-family:"Alexandria";font-weight:600;font-display:swap;src:url(../aiworkers/fonts/alexandria-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Alexandria";font-weight:600;font-display:swap;src:url(../aiworkers/fonts/alexandria-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20C0}
+@font-face{font-family:"Alexandria";font-weight:600;font-display:swap;src:url(../aiworkers/fonts/alexandria-arabic-600-normal.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:"Plex";font-weight:400;font-display:swap;src:url(../aiworkers/fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Plex";font-weight:400;font-display:swap;src:url(../aiworkers/fonts/ibm-plex-sans-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20C0}
+@font-face{font-family:"Plex";font-weight:400;font-display:swap;src:url(../aiworkers/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:"Plex";font-weight:600;font-display:swap;src:url(../aiworkers/fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Plex";font-weight:600;font-display:swap;src:url(../aiworkers/fonts/ibm-plex-sans-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20C0}
+@font-face{font-family:"Plex";font-weight:600;font-display:swap;src:url(../aiworkers/fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+:root{color-scheme:light dark;--bg:#ffffff;--soft:#f4f5f7;--line:#dfe2e8;--text:#161a22;--muted:#545c6c;--accent:#2448c8;--on:#ffffff}
+@media (prefers-color-scheme:dark){:root{--bg:#101216;--soft:#181b21;--line:#2d323c;--text:#eceef2;--muted:#a3abba;--accent:#8fa8ff;--on:#0b1026}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:400 17px/1.65 "Plex",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+h1,h2,h3{font-family:"Alexandria","Plex",system-ui,sans-serif;font-weight:600;line-height:1.2;letter-spacing:-.01em}
+h1{font-size:clamp(2.1rem,6vw,3.5rem);letter-spacing:-.025em}
+h2{font-size:clamp(1.5rem,3.4vw,2rem)}
+h3{font-size:1.05rem}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header.wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:18px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font:600 1.15rem "Alexandria",sans-serif}
+.brand svg{width:30px;height:30px}
+.brand rect{fill:var(--text)}.brand path{fill:none;stroke:var(--bg);stroke-width:2.6;stroke-linejoin:round}
+nav{display:flex;gap:22px;align-items:center;font-size:.95rem}
+nav a{color:var(--muted);text-decoration:none}nav a:hover{color:var(--text)}
+nav a.go{color:var(--text);font-weight:600}
+@media(max-width:700px){nav a:not(.go){display:none}}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:start;padding-block:48px 88px}
+.hero p{color:var(--muted);font-size:1.12rem;margin-top:20px;max-width:34em}
+.actions{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:30px}
+.btn{display:inline-block;background:var(--accent);color:var(--on);text-decoration:none;font-weight:600;padding:13px 22px;border-radius:10px}
+.btn:hover{filter:brightness(1.1)}
+.day{background:var(--soft);border-radius:18px;padding:24px 24px 8px}
+.day h2{font-size:1.05rem;margin-bottom:6px}
+.day ol{list-style:none}
+.day li{display:grid;grid-template-columns:52px 44px 1fr;gap:14px;align-items:start;padding-block:16px;border-top:1px solid var(--line)}
+.day li:first-child{border-top:0}
+.day time{font-weight:600;font-variant-numeric:tabular-nums;font-size:.95rem;padding-top:2px}
+.day .av{width:44px;height:44px}
+.day b{display:block;font-weight:600;font-size:.95rem}
+.day span.q{color:var(--muted);font-size:.95rem;display:block;line-height:1.5}
+section{padding-block:64px;border-top:1px solid var(--line)}
+.split{display:grid;grid-template-columns:300px 1fr;gap:48px}
+.split>div:first-child p{color:var(--muted);margin-top:12px}
+.group+.group{margin-top:32px}
+.group h3{margin-bottom:4px}
+.group ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;column-gap:32px}
+.group li{display:grid;grid-template-columns:40px 1fr;gap:12px;padding-block:14px;border-bottom:1px solid var(--line);align-content:start}
+.group .av{width:40px;height:40px}
+.group b{font-weight:600;display:block;line-height:1.35}
+.group p{color:var(--muted);font-size:.92rem;line-height:1.5}
+.plain h3{margin-top:28px}.plain h3:first-child{margin-top:0}
+.plain p{max-width:40em;margin-top:6px}
+.price{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:14px;margin-bottom:24px;max-width:520px}
+.price div{padding:18px 20px}.price div+div{border-left:1px solid var(--line)}
+.price strong{display:block;font:600 2rem "Alexandria",sans-serif}
+.price span{color:var(--muted);font-size:.95rem}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{text-align:left;vertical-align:top;padding:14px 16px 14px 0;border-bottom:1px solid var(--line)}
+thead th{font-weight:600;border-bottom:2px solid var(--text);padding-top:0}
+tbody th{font-weight:600;width:27%}
+dl{display:grid;grid-template-columns:180px 1fr;column-gap:24px}
+dt,dd{padding-block:12px;border-bottom:1px solid var(--line)}
+dt{font-weight:600}
+.end{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.end a{display:block;border:1px solid var(--line);border-radius:14px;padding:26px;text-decoration:none;color:var(--text)}
+.end a:hover{border-color:var(--accent)}
+.end h3{font-size:1.3rem;color:var(--accent)}
+.end p{color:var(--muted);margin-top:8px}
+footer.wrap{border-top:1px solid var(--line);padding-block:28px 48px;color:var(--muted);font-size:.92rem}
+footer p+p{margin-top:8px}
+@media(max-width:900px){.hero,.split{grid-template-columns:1fr;gap:36px}.hero{padding-block:24px 56px}}
+@media(max-width:640px){
+ body{font-size:16px}section{padding-block:48px}
+ .group ul,.end{grid-template-columns:1fr}
+ thead{position:absolute;left:-9999px}
+ tbody tr{display:block;padding-block:14px;border-bottom:1px solid var(--line)}
+ tbody th,tbody td{display:block;width:auto;border:0;padding:2px 0}
+ td[data-l]::before{content:attr(data-l) ": ";color:var(--muted)}
+ dl{grid-template-columns:1fr}dt{border:0;padding-bottom:0}dd{padding-top:2px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.av{display:block;flex:none}.av svg{display:block;width:100%;height:100%;overflow:visible}
+.av .eyes{transform-box:fill-box;transform-origin:center}
