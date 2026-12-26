@@ -1,4 +1,4 @@
-/* AIWorkers — 4 yapay zekâ elemanı, günlük/haftalık kiralama sayacı (ücretsiz sürüm), sohbet.
+/* Daymates — 4 yapay zekâ elemanı, günlük/haftalık kiralama sayacı (ücretsiz sürüm), sohbet.
    Kimlik: FININT ile aynı üyelik (../auth.js). Yanıtlar: Supabase fonksiyonu "aiworkers-chat" üzerinden Groq.
    Kiralama bilgisi bu cihazda tutulur (ücretsiz sürüm); sohbet geçmişi yalnızca bu cihazda durur. */
 (function () {
@@ -28,7 +28,7 @@
       menuOut: "Çıkış yap", who: (e) => "Giriş yapıldı: " + e, retry: "Tekrar dene", copy: "Kopyala", copied: "Kopyalandı", mine: "Kiralamalar bu cihazda tutulur.",
       nTitle: "Başlamadan önce", nOk: "Anladım, başla",
       nList: ["Elemanlar yapay zekâdır; insan değildir ve hata yapabilir.", "Yazdıkların yanıt üretmek için bir yapay zekâ sağlayıcısına (Groq, ABD) gönderilir. Şifre, kimlik ve kart bilgisi yazma.", "Mikrofonu kullanırsan ses kaydın yazıya çevrilmek için Groq'a gönderilir; biz kaydı saklamayız.", "Sohbet geçmişin yalnızca bu cihazda durur. Çıkış yapınca silinir.", "Kiralama şimdilik ücretsizdir ve bu cihazda tutulur. Elemanlar internete, takvimine ya da hesaplarına bağlanamaz."],
-      err: { auth: "Oturumun süresi dolmuş olabilir. Çıkış yapıp yeniden giriş yap.", nofn: "AIWorkers sunucusu henüz kurulmamış. Kurulum adımlarını tamamla.", hourly: (n) => `Saatlik mesaj sınırına ulaştın. Yaklaşık ${n} dakika sonra tekrar dene.`, daily: "Günlük mesaj sınırına ulaştın. Yarın tekrar dene.", quota: "Bugünlük toplam kullanım doldu. Yarın tekrar dene.", busy: "Yapay zekâ servisi şu an yoğun. Biraz sonra tekrar dene.", setup: "Sunucu kurulumu eksik görünüyor. Kurulum adımlarını kontrol et.", noauth: "Giriş doğrulanamadı. Sayfayı yenile.", generic: "Bir sorun oluştu. Tekrar dene.", net: "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene." },
+      err: { auth: "Oturumun süresi dolmuş olabilir. Çıkış yapıp yeniden giriş yap.", nofn: "Daymates sunucusu henüz kurulmamış. Kurulum adımlarını tamamla.", hourly: (n) => `Saatlik mesaj sınırına ulaştın. Yaklaşık ${n} dakika sonra tekrar dene.`, daily: "Günlük mesaj sınırına ulaştın. Yarın tekrar dene.", quota: "Bugünlük toplam kullanım doldu. Yarın tekrar dene.", busy: "Yapay zekâ servisi şu an yoğun. Biraz sonra tekrar dene.", setup: "Sunucu kurulumu eksik görünüyor. Kurulum adımlarını kontrol et.", noauth: "Giriş doğrulanamadı. Sayfayı yenile.", generic: "Bir sorun oluştu. Tekrar dene.", net: "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene." },
       opt: { auto: "Otomatik" },
     },
     en: {
@@ -41,7 +41,7 @@
       menuOut: "Sign out", who: (e) => "Signed in: " + e, retry: "Try again", copy: "Copy", copied: "Copied", mine: "Rentals are kept on this device.",
       nTitle: "Before you start", nOk: "Got it, let's go",
       nList: ["Workers are AI, not people, and can make mistakes.", "What you type is sent to an AI provider (Groq, USA) to produce the reply. Don't type passwords, IDs or card numbers.", "If you use the microphone, your recording is sent to Groq to be turned into text; we don't keep it.", "Your chat history stays on this device only. It's deleted when you sign out.", "Renting is free for now and kept on this device. Workers can't reach the internet, your calendar or your accounts."],
-      err: { auth: "Your session may have expired. Sign out and sign in again.", nofn: "The AIWorkers server isn't set up yet. Finish the setup steps.", hourly: (n) => `You've hit the hourly message limit. Try again in about ${n} minutes.`, daily: "You've hit the daily message limit. Try again tomorrow.", quota: "Today's total usage is used up. Try again tomorrow.", busy: "The AI service is busy right now. Try again shortly.", setup: "The server setup looks incomplete. Check the setup steps.", noauth: "Couldn't verify your sign-in. Refresh the page.", generic: "Something went wrong. Try again.", net: "Couldn't connect. Check your internet and try again." },
+      err: { auth: "Your session may have expired. Sign out and sign in again.", nofn: "The Daymates server isn't set up yet. Finish the setup steps.", hourly: (n) => `You've hit the hourly message limit. Try again in about ${n} minutes.`, daily: "You've hit the daily message limit. Try again tomorrow.", quota: "Today's total usage is used up. Try again tomorrow.", busy: "The AI service is busy right now. Try again shortly.", setup: "The server setup looks incomplete. Check the setup steps.", noauth: "Couldn't verify your sign-in. Refresh the page.", generic: "Something went wrong. Try again.", net: "Couldn't connect. Check your internet and try again." },
       opt: { auto: "Auto" },
     },
     ar: {
@@ -54,7 +54,7 @@
       menuOut: "تسجيل الخروج", who: (e) => "تم تسجيل الدخول: " + e, retry: "حاول مرة أخرى", copy: "نسخ", copied: "تم النسخ", mine: "يتم حفظ الاستئجار على هذا الجهاز.",
       nTitle: "قبل أن تبدأ", nOk: "فهمت، لنبدأ",
       nList: ["الموظفون ذكاء اصطناعي وليسوا بشرًا وقد يخطئون.", "ما تكتبه يُرسل إلى مزوّد ذكاء اصطناعي (Groq، الولايات المتحدة) لإنتاج الرد. لا تكتب كلمات المرور أو الهويات أو أرقام البطاقات.", "إذا استخدمت الميكروفون يُرسل تسجيلك إلى Groq لتحويله إلى نص، ونحن لا نحتفظ بالتسجيل.", "يبقى سجل محادثتك على هذا الجهاز فقط ويُحذف عند تسجيل الخروج.", "الاستئجار مجاني حاليًا ويُحفظ على هذا الجهاز. لا يستطيع الموظفون الوصول إلى الإنترنت أو تقويمك أو حساباتك."],
-      err: { auth: "ربما انتهت جلستك. سجّل الخروج ثم الدخول مجددًا.", nofn: "خادم AIWorkers لم يُعدّ بعد. أكمل خطوات الإعداد.", hourly: (n) => `بلغت حد الرسائل في الساعة. حاول بعد حوالي ${n} دقيقة.`, daily: "بلغت حد الرسائل اليومي. حاول غدًا.", quota: "استُهلك الاستخدام الكلي لليوم. حاول غدًا.", busy: "خدمة الذكاء الاصطناعي مشغولة الآن. حاول بعد قليل.", setup: "يبدو أن إعداد الخادم غير مكتمل. راجع خطوات الإعداد.", noauth: "تعذّر التحقق من تسجيل الدخول. حدّث الصفحة.", generic: "حدث خطأ. حاول مرة أخرى.", net: "تعذّر الاتصال. تحقق من الإنترنت وحاول مجددًا." },
+      err: { auth: "ربما انتهت جلستك. سجّل الخروج ثم الدخول مجددًا.", nofn: "خادم Daymates لم يُعدّ بعد. أكمل خطوات الإعداد.", hourly: (n) => `بلغت حد الرسائل في الساعة. حاول بعد حوالي ${n} دقيقة.`, daily: "بلغت حد الرسائل اليومي. حاول غدًا.", quota: "استُهلك الاستخدام الكلي لليوم. حاول غدًا.", busy: "خدمة الذكاء الاصطناعي مشغولة الآن. حاول بعد قليل.", setup: "يبدو أن إعداد الخادم غير مكتمل. راجع خطوات الإعداد.", noauth: "تعذّر التحقق من تسجيل الدخول. حدّث الصفحة.", generic: "حدث خطأ. حاول مرة أخرى.", net: "تعذّر الاتصال. تحقق من الإنترنت وحاول مجددًا." },
       opt: { auto: "تلقائي" },
     },
   };

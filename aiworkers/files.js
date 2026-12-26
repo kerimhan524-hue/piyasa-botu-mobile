@@ -1,4 +1,4 @@
-/* AIWorkers dosya üretici: yanıt metninden gerçek .docx ve .xlsx dosyası yapar. Her şey cihazda olur, kitaplık yok.
+/* Daymates dosya üretici: yanıt metninden gerçek .docx ve .xlsx dosyası yapar. Her şey cihazda olur, kitaplık yok.
    Tablolar "| a | b |" satırlarıdır. Excel formüllerinde yalnızca aşağıdaki güvenli işlevlere izin verilir. */
 (function () {
   "use strict";

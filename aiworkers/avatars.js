@@ -1,4 +1,4 @@
-/* AIWorkers'ın kendi karakterleri (özgün çizim). Düz SVG: kimlik (id) kullanmaz, aynı sayfada defalarca çizilebilir. */
+/* Daymates'in kendi karakterleri (özgün çizim). Düz SVG: kimlik (id) kullanmaz, aynı sayfada defalarca çizilebilir. */
 (function () {
   "use strict";
   const INK = "#1d2b27";
